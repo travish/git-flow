@@ -17,7 +17,7 @@ jobs:
 
       - name: Create Sync PR (Main -> Dev)
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
         run: |
           # Try to create a PR. If one already exists, this command will fail,
           # so we catch it with '|| true' and log a message.
