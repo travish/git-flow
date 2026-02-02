@@ -22,7 +22,7 @@ jobs:
         run: git fetch --tags origin
 
       - uses: googleapis/release-please-action@v4
+        id: build-release
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           target-branch: preview
-          skip-github-release: true
