@@ -25,4 +25,5 @@ jobs:
         id: build-release
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
-          target-branch: main
+          target-branch: preview
+          skip-github-release: true
