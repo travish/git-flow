@@ -1,3 +1,4 @@
+# 03-sync-release.yml
 name: sync-release
 
 permissions:
@@ -8,6 +9,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch: {}
 
 jobs:
   sync-release:
