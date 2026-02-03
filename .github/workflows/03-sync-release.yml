@@ -22,10 +22,10 @@ jobs:
           # Try to create a PR. If one already exists, this command will fail,
           # so we catch it with '|| true' and log a message.
           gh pr create \
-            --base dev \
+            --base develop \
             --head main \
-            --title "chore: sync branch ${{ github.ref_name }} to dev" \
+            --title "chore: sync branch ${{ github.ref_name }} to develop" \
             --body "🤖 **Automated Sync** A new release was deployed to 'main'. \
-            This PR backfills the version bump and changelog to 'dev'. \
+            This PR backfills the version bump and changelog to 'develop'. \
             If there are conflicts, please resolve them manually." \
             || echo "PR likely already exists or no changes detected. Skipping."
