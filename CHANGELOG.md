@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/travish/git-flow/compare/1.4.0...1.5.0) (2026-02-03)
+
+
+### Features
+
+* request-release in 01-build-release.yml ([47c3476](https://github.com/travish/git-flow/commit/47c3476a45433c76fd36857a938bac488b37e49c))
+
 ## [1.4.0](https://github.com/travish/git-flow/compare/1.3.0...1.4.0) (2026-02-03)
 
 
