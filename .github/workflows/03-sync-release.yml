@@ -12,6 +12,14 @@ on:
   workflow_dispatch: {}
 
 jobs:
+  # ------------------------------------------------------------------
+  # Job: sync-release
+  # Trigger: Pushes to 'main' (usually after a release merge).
+  # Purpose: Backfills changes from 'main' (specifically the changelog
+  #          updates and version bumps) into the 'develop' branch.
+  #          This ensures future development builds upon the latest
+  #          release artifacts.
+  # ------------------------------------------------------------------
   sync-release:
     runs-on: ubuntu-latest
     steps:
@@ -21,8 +29,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
         run: |
-          # Try to create a PR. If one already exists, this command will fail,
-          # so we catch it with '|| true' and log a message.
+          # Attempt to create a Pull Request merging 'main' into 'develop'.
+          # If a PR already exists for these branches, the command will fail,
+          # so we append '|| true' to prevent the workflow from failing.
           gh pr create \
             --base develop \
             --head main \
