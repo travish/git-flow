@@ -27,3 +27,19 @@ jobs:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           target-branch: preview
           skip-github-release: true
+  merge-release:
+    if: "contains(github.event.head_commit.message, 'chore(preview): build release')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch Tags
+        run: git fetch --tags origin
+
+      - uses: googleapis/release-please-action@v4
+        id: merge-release
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          target-branch: preview
