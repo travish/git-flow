@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/travish/git-flow/compare/1.8.0...1.9.0) (2026-02-03)
+
+
+### Features
+
+* detailed comments, README.md ([c13cf69](https://github.com/travish/git-flow/commit/c13cf69b2c792f99cd473932fa9c61183c794974))
+
 ## [1.8.0](https://github.com/travish/git-flow/compare/1.7.0...1.8.0) (2026-02-03)
 
 
