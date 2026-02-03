@@ -43,3 +43,24 @@ jobs:
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           target-branch: preview
+  request-release:
+    needs: merge-release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create Production Deployment Pull Request (Preview -> Main)
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        run: |
+          # Create production PR. If one already exists, this command will fail,
+          # so we catch it with '|| true' and log a message.
+          gh pr create \
+            --base main \
+            --head preview \
+            --title "chore: merge branch ${{ github.ref_name }} into main" \
+            --body "🤖 **Automated Sync** A new release pull request was \
+            created into 'main'. This PR merges new commits, version bump and \
+            changelog to 'main'. If there are conflicts, please resolve \
+            them manually." \
+            || echo "PR likely already exists or no changes detected. Skipping."
