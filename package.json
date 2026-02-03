@@ -1,0 +1,22 @@
+{
+  "name": "git-flow",
+  "version": "1.1.0",
+  "homepage": "https://github.com/travish/git-flow#readme",
+  "bugs": {
+    "url": "https://github.com/travish/git-flow/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/travish/git-flow.git"
+  },
+  "license": "MIT",
+  "scripts": {
+    "prepare": "husky"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@commitlint/cli": "^20.4.0",
+    "@commitlint/config-conventional": "^20.4.0",
+    "husky": "^9.1.7"
+  }
+}
