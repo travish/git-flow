@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/travish/git-flow/compare/1.6.0...1.7.0) (2026-02-03)
+
+
+### Features
+
+* move release tag to 'main' ([84b21d5](https://github.com/travish/git-flow/commit/84b21d562a954772dc4b0512bf26ae937ef63856))
+
 ## [1.6.0](https://github.com/travish/git-flow/compare/1.5.0...1.6.0) (2026-02-03)
 
 
