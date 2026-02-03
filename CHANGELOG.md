@@ -1,5 +1,35 @@
 # Changelog
 
+## [1.8.0](https://github.com/travish/git-flow/compare/1.7.0...1.8.0) (2026-02-03)
+
+
+### Features
+
+* 02, 03 workflow_dispatch: {} ([580d2c4](https://github.com/travish/git-flow/commit/580d2c497f4abf35e6331f23c5d39a3063eadcdd))
+* generate RELEASE_PLEASE_TOKEN ([8f899f5](https://github.com/travish/git-flow/commit/8f899f5ef3ab750448fdf045af86b08922bfe47e))
+* generate RELEASE_PLEASE_TOKEN ([ff27d60](https://github.com/travish/git-flow/commit/ff27d606dc38941e676628b7a9057e695d829542))
+* get_version ([c4c00ef](https://github.com/travish/git-flow/commit/c4c00ef014c2e9042b321aaf6048de0e656ed422))
+* include-component-in-tag: false ([6d9ef90](https://github.com/travish/git-flow/commit/6d9ef90ec0d35db3edd0dece43c003d91e5249c5))
+* merge-release in 01-build-release.yml ([b40247b](https://github.com/travish/git-flow/commit/b40247b83bf2f9c252b677650419fc37c56c4fbc))
+* move release tag to 'main' ([84b21d5](https://github.com/travish/git-flow/commit/84b21d562a954772dc4b0512bf26ae937ef63856))
+* reintroduce .github/workflows/02-tag-release.yml ([c5696c3](https://github.com/travish/git-flow/commit/c5696c35578141e965c593aad83950bed42e7a69))
+* request-release in 01-build-release.yml ([47c3476](https://github.com/travish/git-flow/commit/47c3476a45433c76fd36857a938bac488b37e49c))
+* workflow_dispatch: {} ([f3b4498](https://github.com/travish/git-flow/commit/f3b44987121578d2d4b9e468cbe9967bfd5b7784))
+
+
+### Bug Fixes
+
+* dev -&gt; develop ([ce93fdc](https://github.com/travish/git-flow/commit/ce93fdc9a5473bb3745d18669d39250b34e59adb))
+* if conditional in 01-build-release.yml ([b451352](https://github.com/travish/git-flow/commit/b451352dd59fbaa9ee8cf72bb088dfe1d9c792eb))
+* target-branch: preview; skip-github-release: true ([f7f701c](https://github.com/travish/git-flow/commit/f7f701c7c8acb8188086eb3b0a8f9eac31af8ea1))
+
+## [1.7.0](https://github.com/travish/git-flow/compare/1.6.0...1.7.0) (2026-02-03)
+
+
+### Features
+
+* move release tag to 'main' ([84b21d5](https://github.com/travish/git-flow/commit/84b21d562a954772dc4b0512bf26ae937ef63856))
+
 ## [1.6.0](https://github.com/travish/git-flow/compare/1.5.0...1.6.0) (2026-02-03)
 
 
