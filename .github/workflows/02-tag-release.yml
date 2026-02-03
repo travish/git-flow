@@ -2,7 +2,6 @@ name: tag-release
 
 permissions:
   contents: write
-  pull-requests: write
 
 on:
   push:
@@ -17,10 +16,20 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Fetch Tags
-        run: git fetch --tags origin
+      - name: Move Tag to Main
+        run: |
+          # 1. Configuration
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
 
-      - uses: googleapis/release-please-action@v4
-        with:
-          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
-          skip-github-pull-request: true
+          # 2. Get the version from the manifest on Main
+          VERSION=$(jq -r '.["."]' .release-please-manifest.json)
+          TAG_NAME="$VERSION"
+
+          echo "Moving tag $TAG_NAME to main..."
+
+          # 3. Force create the tag locally (overwrite previous)
+          git tag -f $TAG_NAME
+
+          # 4. Force push the tag to origin (update the Release pointer)
+          git push origin $TAG_NAME --force
