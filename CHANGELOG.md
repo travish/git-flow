@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.4.0](https://github.com/travish/git-flow/compare/1.3.0...1.4.0) (2026-02-03)
+
+
+### Features
+
+* generate RELEASE_PLEASE_TOKEN ([8f899f5](https://github.com/travish/git-flow/commit/8f899f5ef3ab750448fdf045af86b08922bfe47e))
+* generate RELEASE_PLEASE_TOKEN ([ff27d60](https://github.com/travish/git-flow/commit/ff27d606dc38941e676628b7a9057e695d829542))
+* include-component-in-tag: false ([6d9ef90](https://github.com/travish/git-flow/commit/6d9ef90ec0d35db3edd0dece43c003d91e5249c5))
+* merge-release in 01-build-release.yml ([b40247b](https://github.com/travish/git-flow/commit/b40247b83bf2f9c252b677650419fc37c56c4fbc))
+* reintroduce .github/workflows/02-tag-release.yml ([c5696c3](https://github.com/travish/git-flow/commit/c5696c35578141e965c593aad83950bed42e7a69))
+
+
+### Bug Fixes
+
+* dev -&gt; develop ([ce93fdc](https://github.com/travish/git-flow/commit/ce93fdc9a5473bb3745d18669d39250b34e59adb))
+* if conditional in 01-build-release.yml ([b451352](https://github.com/travish/git-flow/commit/b451352dd59fbaa9ee8cf72bb088dfe1d9c792eb))
+* target-branch: preview; skip-github-release: true ([f7f701c](https://github.com/travish/git-flow/commit/f7f701c7c8acb8188086eb3b0a8f9eac31af8ea1))
+
 ## [1.3.0](https://github.com/travish/git-flow/compare/git-flow-1.2.0...git-flow-1.3.0) (2026-02-03)
 
 

@@ -2,6 +2,7 @@
   "packages": {
     ".": {
       "changelog-path": "CHANGELOG.md",
+      "include-component-in-tag": false,
       "include-v-in-tag": false,
       "pull-request-title-pattern": "chore(preview): build release ${version}",
       "release-type": "node"
