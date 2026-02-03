@@ -49,6 +49,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Get Next Version
+        id: get_version
+        run: |
+          # 1. Read the version for the root package "." from the manifest
+          VERSION=$(jq -r '.["."]' .release-please-manifest.json)
+          # 2. Output for debugging (Optional)
+          echo "Found version: $VERSION"
+          # 3. Save to GITHUB_ENV so the next step can access it
+          echo "RELEASE_VERSION=$VERSION" >> $GITHUB_ENV  
+
       - name: Create Production Deployment Pull Request (Preview -> Main)
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
@@ -58,7 +68,7 @@ jobs:
           gh pr create \
             --base main \
             --head preview \
-            --title "chore: merge branch ${{ github.ref_name }} into main" \
+            --title "production release ${{ env.RELEASE_VERSION }}" \
             --body "🤖 **Automated Sync** A new release pull request was \
             created into 'main'. This PR merges new commits, version bump and \
             changelog to 'main'. If there are conflicts, please resolve \
