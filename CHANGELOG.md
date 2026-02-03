@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/travish/git-flow/compare/1.5.0...1.6.0) (2026-02-03)
+
+
+### Features
+
+* get_version ([c4c00ef](https://github.com/travish/git-flow/commit/c4c00ef014c2e9042b321aaf6048de0e656ed422))
+
 ## [1.5.0](https://github.com/travish/git-flow/compare/1.4.0...1.5.0) (2026-02-03)
 
 
