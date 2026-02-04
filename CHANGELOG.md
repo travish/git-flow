@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.1.0](https://github.com/travish/git-flow/compare/2.0.0...2.1.0) (2026-02-04)
+
+
+### Features
+
+* rename 02-tag-release.yml -&gt; 02-publish-release.yml ([262cbca](https://github.com/travish/git-flow/commit/262cbca9acf71f4d43dea87fa3d43db66a868c61))
+* retarget release pr to main ([7aedeb9](https://github.com/travish/git-flow/commit/7aedeb97aba0367b2623b74d2d09f82fa9d19e92))
+* update pull-request-title-pattern ([45f2c1c](https://github.com/travish/git-flow/commit/45f2c1c884283e259f216ab25e7003267475046f))
+
 ## [2.0.0](https://github.com/travish/git-flow/compare/1.9.0...2.0.0) (2026-02-04)
 
 
