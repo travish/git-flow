@@ -1,0 +1,39 @@
+# 02-publish-release.yml
+name: publish-release
+
+permissions:
+  contents: write
+
+on:
+  pull_request:
+    types: [closed]
+    branches:
+      - main
+  workflow_dispatch: {}
+
+jobs:
+  # ------------------------------------------------------------------
+  # Job: publish-release
+  # Trigger: Pushes to 'main'.
+  # Purpose: When the release PR merges from 'preview' to 'main', the
+  #          git tag originally created on 'preview' still points there.
+  #          This job moves that tag to point to the new commit on 'main'
+  #          so the GitHub Release reflects the production state.
+  # ------------------------------------------------------------------
+  publish-release:
+    # Run only if the commit message indicates the Release PR was merged
+    if: "contains(github.event.head_commit.message, 'chore(main): production release')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch Tags
+        run: git fetch --tags origin
+
+      # Detects the merged release commit and creates the actual GitHub Release/Tag
+      - uses: googleapis/release-please-action@v4
+        id: publish-release
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
