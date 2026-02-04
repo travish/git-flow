@@ -1,10 +1,13 @@
 # 02-publish-release.yml
+# ----------------------------------------------------------------------------------------------------------------------
 name: publish-release
 
 permissions:
   contents: write
 
 on:
+  # Trigger when a Pull Request targeting 'main' is closed.
+  # This includes both merged PRs and PRs closed without merging.
   pull_request:
     types: [closed]
     branches:
@@ -12,19 +15,18 @@ on:
   workflow_dispatch: {}
 
 jobs:
-  # ------------------------------------------------------------------
+  # --------------------------------------------------------------------------------------------------------------------
   # Job: publish-release
-  # Trigger: Pushes to 'main'.
-  # Purpose: When the release PR merges from 'preview' to 'main', the
-  #          git tag originally created on 'preview' still points there.
-  #          This job moves that tag to point to the new commit on 'main'
-  #          so the GitHub Release reflects the production state.
-  # ------------------------------------------------------------------
+  # Trigger: A Pull Request is closed on 'main'.
+  # Purpose: Finalizes the release process. When the Release PR (created
+  #          in the build step) is merged into 'main', this job runs
+  #          to create the official GitHub Release and Git Tag on the
+  #          production branch.
+  # --------------------------------------------------------------------------------------------------------------------
   publish-release:
-    # Run only if the commit message indicates the Release PR was merged
-    # Checks that the source branch name starts with the prefix
-    # used by release-please.
-    if: startsWith(github.head_ref, 'release-please--')
+    # Run only if the PR source branch starts with 'release-please--'.
+    # This ensures the workflow only acts on PRs managed by the release-please bot.
+    if: startsWith(github.head_ref, 'release-please--') && github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +36,15 @@ jobs:
       - name: Fetch Tags
         run: git fetch --tags origin
 
-      # Detects the merged release commit and creates the actual GitHub Release/Tag
+      # ----------------------------------------------------------------------------------------------------------------
+      # Step: Release Please Action
+      # Purpose:
+      #   1. Analyzes the current state of the 'main' branch.
+      #   2. Detects that the version bump and changelog update have been merged.
+      #   3. Creates the actual GitHub Release and Git Tag (e.g., v1.0.0).
+      # Note: Unlike the build workflow, 'skip-github-release' is NOT set,
+      #       enabling the creation of the release artifacts.
+      # ----------------------------------------------------------------------------------------------------------------
       - uses: googleapis/release-please-action@v4
         id: publish-release
         with:
