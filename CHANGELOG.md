@@ -1,5 +1,47 @@
 # Changelog
 
+## [2.2.0](https://github.com/travish/git-flow/compare/2.1.0...2.2.0) (2026-02-04)
+
+
+### Features
+
+* 02, 03 workflow_dispatch: {} ([580d2c4](https://github.com/travish/git-flow/commit/580d2c497f4abf35e6331f23c5d39a3063eadcdd))
+* detailed comments, README.md ([c13cf69](https://github.com/travish/git-flow/commit/c13cf69b2c792f99cd473932fa9c61183c794974))
+* generate RELEASE_PLEASE_TOKEN ([8f899f5](https://github.com/travish/git-flow/commit/8f899f5ef3ab750448fdf045af86b08922bfe47e))
+* generate RELEASE_PLEASE_TOKEN ([ff27d60](https://github.com/travish/git-flow/commit/ff27d606dc38941e676628b7a9057e695d829542))
+* get_version ([c4c00ef](https://github.com/travish/git-flow/commit/c4c00ef014c2e9042b321aaf6048de0e656ed422))
+* include-component-in-tag: false ([6d9ef90](https://github.com/travish/git-flow/commit/6d9ef90ec0d35db3edd0dece43c003d91e5249c5))
+* merge-release in 01-build-release.yml ([b40247b](https://github.com/travish/git-flow/commit/b40247b83bf2f9c252b677650419fc37c56c4fbc))
+* move release tag to 'main' ([84b21d5](https://github.com/travish/git-flow/commit/84b21d562a954772dc4b0512bf26ae937ef63856))
+* reintroduce .github/workflows/02-tag-release.yml ([c5696c3](https://github.com/travish/git-flow/commit/c5696c35578141e965c593aad83950bed42e7a69))
+* rename 02-tag-release.yml -&gt; 02-publish-release.yml ([262cbca](https://github.com/travish/git-flow/commit/262cbca9acf71f4d43dea87fa3d43db66a868c61))
+* request-release in 01-build-release.yml ([47c3476](https://github.com/travish/git-flow/commit/47c3476a45433c76fd36857a938bac488b37e49c))
+* retarget release pr to main ([7aedeb9](https://github.com/travish/git-flow/commit/7aedeb97aba0367b2623b74d2d09f82fa9d19e92))
+* update pull-request-title-pattern ([45f2c1c](https://github.com/travish/git-flow/commit/45f2c1c884283e259f216ab25e7003267475046f))
+* workflow_dispatch: {} ([f3b4498](https://github.com/travish/git-flow/commit/f3b44987121578d2d4b9e468cbe9967bfd5b7784))
+
+
+### Bug Fixes
+
+* dev -&gt; develop ([ce93fdc](https://github.com/travish/git-flow/commit/ce93fdc9a5473bb3745d18669d39250b34e59adb))
+* if conditional in 01-build-release.yml ([b451352](https://github.com/travish/git-flow/commit/b451352dd59fbaa9ee8cf72bb088dfe1d9c792eb))
+* target-branch: preview; skip-github-release: true ([f7f701c](https://github.com/travish/git-flow/commit/f7f701c7c8acb8188086eb3b0a8f9eac31af8ea1))
+
+
+### Reverts
+
+* "docs: attempting flavored git-flow 01-build-release.yml" ([8f4ed2a](https://github.com/travish/git-flow/commit/8f4ed2a333116ecc1c542747e8c521c442f8805b))
+* "docs: attempting flavored git-flow 02-tag-release.yml" ([8671dcc](https://github.com/travish/git-flow/commit/8671dcc5b8d9ac884aeb1702e431c43de6f7cdfe))
+* "docs: attempting flavored git-flow 03-sync-release.yml" ([fe16fcb](https://github.com/travish/git-flow/commit/fe16fcbefc7e069c995d0950cd9456bcd79f7371))
+* "docs: comment target-branch" ([2c97738](https://github.com/travish/git-flow/commit/2c977384ea249e3e135d597a646e39878017a8b6))
+
+
+### Miscellaneous Chores
+
+* release 2.0.0 ([5061318](https://github.com/travish/git-flow/commit/506131825db5a345afc6fcbe988def73011c242c))
+* release 2.0.0 ([#47](https://github.com/travish/git-flow/issues/47)) ([6f90dae](https://github.com/travish/git-flow/commit/6f90dae420880a20b185b4692d4859df686bdbe6))
+* release 2.2.0 ([bab47b1](https://github.com/travish/git-flow/commit/bab47b15394a34c6b74889886b260df335420e6f))
+
 ## [2.1.0](https://github.com/travish/git-flow/compare/2.0.0...2.1.0) (2026-02-04)
 
 
