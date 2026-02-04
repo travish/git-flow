@@ -6,7 +6,8 @@ permissions:
   pull-requests: write
 
 on:
-  push:
+  pull_request:
+    types: [closed]
     branches:
       - main
   workflow_dispatch: {}
