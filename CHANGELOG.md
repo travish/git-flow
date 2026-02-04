@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.0](https://github.com/travish/git-flow/compare/3.0.0...3.1.0) (2026-02-04)
+
+
+### Features
+
+* finalize ([fe3c25d](https://github.com/travish/git-flow/commit/fe3c25d34feeb1a553241b1a7cab7501590c213f))
+
 ## [3.0.0](https://github.com/travish/git-flow/compare/2.2.0...3.0.0) (2026-02-04)
 
 
