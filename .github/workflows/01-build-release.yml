@@ -20,15 +20,86 @@ jobs:
   # ------------------------------------------------------------------
   build-release:
     # Skip if the commit message indicates this is the automated release commit itself
+    if: "!contains(github.event.head_commit.message, 'chore(preview): build release')"
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch Tags
+        run: git fetch --tags origin
+
       # Calculate the next version based on conventional commits and open a PR
-      - name: Create/Update Release PR
-        uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@v4
         id: build-release
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
-          # Target the 'main' branch for the Release PR
-          target-branch: main
+          # Target the 'preview' branch for the Release PR
+          target-branch: preview
           # Do not create the GitHub Release yet, just the PR
           skip-github-release: true
+
+  # ------------------------------------------------------------------
+  # Job: merge-release
+  # Trigger: Pushes to 'preview' that ARE release commits (Release PR merged).
+  # Purpose: Finalizes the release by creating the GitHub Release and Tags.
+  # ------------------------------------------------------------------
+  merge-release:
+    # Run only if the commit message indicates the Release PR was merged
+    if: "contains(github.event.head_commit.message, 'chore(preview): build release')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch Tags
+        run: git fetch --tags origin
+
+      # Detects the merged release commit and creates the actual GitHub Release/Tag
+      - uses: googleapis/release-please-action@v4
+        id: merge-release
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          target-branch: preview
+
+  # ------------------------------------------------------------------
+  # Job: request-release
+  # Trigger: After 'merge-release' completes successfully.
+  # Purpose: Syncs the release changes (changelog, version) from 'preview'
+  #          to 'main' by creating a Pull Request.
+  # ------------------------------------------------------------------
+  request-release:
+    needs: merge-release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Extract the new version number from the manifest file
+      - name: Get Next Version
+        id: get_version
+        run: |
+          # 1. Read the version for the root package "." from the manifest
+          VERSION=$(jq -r '.["."]' .release-please-manifest.json)
+          # 2. Output for debugging (Optional)
+          echo "Found version: $VERSION"
+          # 3. Save to GITHUB_ENV so the next step can access it
+          echo "RELEASE_VERSION=$VERSION" >> $GITHUB_ENV
+
+      # Create a PR to merge 'preview' into 'main'
+      - name: Create Production Deployment Pull Request (Preview -> Main)
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        run: |
+          # Create production PR. If one already exists, this command will fail,
+          # so we catch it with '|| true' and log a message.
+          gh pr create \
+            --base main \
+            --head preview \
+            --title "production release ${{ env.RELEASE_VERSION }}" \
+            --body "🤖 **Automated Sync** A new release pull request was \
+            created into 'main'. This PR merges new commits, version bump and \
+            changelog to 'main'. If there are conflicts, please resolve \
+            them manually." \
+            || echo "PR likely already exists or no changes detected. Skipping."
