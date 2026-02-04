@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.0.0](https://github.com/travish/git-flow/compare/1.9.0...2.0.0) (2026-02-04)
+
+
+### Reverts
+
+* "docs: attempting flavored git-flow 01-build-release.yml" ([8f4ed2a](https://github.com/travish/git-flow/commit/8f4ed2a333116ecc1c542747e8c521c442f8805b))
+* "docs: attempting flavored git-flow 02-tag-release.yml" ([8671dcc](https://github.com/travish/git-flow/commit/8671dcc5b8d9ac884aeb1702e431c43de6f7cdfe))
+* "docs: attempting flavored git-flow 03-sync-release.yml" ([fe16fcb](https://github.com/travish/git-flow/commit/fe16fcbefc7e069c995d0950cd9456bcd79f7371))
+* "docs: comment target-branch" ([2c97738](https://github.com/travish/git-flow/commit/2c977384ea249e3e135d597a646e39878017a8b6))
+
+
+### Miscellaneous Chores
+
+* release 2.0.0 ([5061318](https://github.com/travish/git-flow/commit/506131825db5a345afc6fcbe988def73011c242c))
+* release 2.0.0 ([#47](https://github.com/travish/git-flow/issues/47)) ([6f90dae](https://github.com/travish/git-flow/commit/6f90dae420880a20b185b4692d4859df686bdbe6))
+
 ## [1.9.0](https://github.com/travish/git-flow/compare/1.8.0...1.9.0) (2026-02-03)
 
 
