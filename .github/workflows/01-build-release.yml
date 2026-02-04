@@ -28,7 +28,7 @@ jobs:
         id: build-release
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
-          # Target the 'main' branch for the Release PR
-          target-branch: main
+          # Target the 'preview' branch for the Release PR
+          # target-branch: preview
           # Do not create the GitHub Release yet, just the PR
           skip-github-release: true
