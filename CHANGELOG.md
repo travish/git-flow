@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.0](https://github.com/travish/git-flow/compare/2.2.0...3.0.0) (2026-02-04)
+
+
+### Miscellaneous Chores
+
+* release 3.0.0 ([0e0218e](https://github.com/travish/git-flow/commit/0e0218e069612cb749a674df276e6db6a6b7c920))
+
 ## [2.2.0](https://github.com/travish/git-flow/compare/2.2.0...2.2.0) (2026-02-04)
 
 
