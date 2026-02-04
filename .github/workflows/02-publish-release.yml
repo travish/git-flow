@@ -22,7 +22,9 @@ jobs:
   # ------------------------------------------------------------------
   publish-release:
     # Run only if the commit message indicates the Release PR was merged
-    if: "contains(github.event.head_commit.message, 'chore(main): production release')"
+    # Checks that the source branch name starts with the prefix
+    # used by release-please.
+    if: startsWith(github.head_ref, 'release-please--')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
