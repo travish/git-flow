@@ -250,3 +250,9 @@ We operate on a modified GitFlow optimized for automated releases.
 
 * Was the feature merged into `preview`?
 * Wait. The bot sometimes takes 2-3 minutes to run the scan and open the PR.
+
+---
+
+### 🛠️ Contributing
+
+I appreciate contributions! To keep the codebase maintainable, I ask that you follow [these standards](.github/CONTRIBUTING.md).
