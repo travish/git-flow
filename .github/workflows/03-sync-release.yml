@@ -1,4 +1,5 @@
 # 03-sync-release.yml
+# ----------------------------------------------------------------------------------------------------------------------
 name: sync-release
 
 permissions:
@@ -6,25 +7,37 @@ permissions:
   pull-requests: write
 
 on:
-  push:
+  # Trigger when a Pull Request targeting 'main' is closed.
+  # We specifically listen for the 'closed' type to check if the PR was merged.
+  pull_request:
+    types: [closed]
     branches:
       - main
   workflow_dispatch: {}
 
 jobs:
-  # ------------------------------------------------------------------
+  # --------------------------------------------------------------------------------------------------------------------
   # Job: sync-release
-  # Trigger: Pushes to 'main' (usually after a release merge).
+  # Trigger: A Pull Request to 'main' is merged.
   # Purpose: Backfills changes from 'main' (specifically the changelog
-  #          updates and version bumps) into the 'develop' branch.
-  #          This ensures future development builds upon the latest
-  #          release artifacts.
-  # ------------------------------------------------------------------
+  #          updates and version bumps created by the release process)
+  #          into the 'develop' branch. This ensures future development
+  #          builds upon the latest release artifacts and version numbers.
+  # --------------------------------------------------------------------------------------------------------------------
   sync-release:
+    # Only execute if the Pull Request was actually merged (not just closed/discarded).
+    if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
+      # ----------------------------------------------------------------------------------------------------------------
+      # Step: Create Sync PR (Main -> Dev)
+      # Purpose: Automates the "back-merge" strategy.
+      #   1. Uses the GitHub CLI (gh) to create a PR from 'main' to 'develop'.
+      #   2. If a PR already exists or there are no differences, the command
+      #      might fail, so '|| true' is used to suppress errors and continue.
+      # ----------------------------------------------------------------------------------------------------------------
       - name: Create Sync PR (Main -> Dev)
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}

@@ -163,7 +163,7 @@ Create `release-please-config.json` in the root. This controls how the bot bumps
       "changelog-path": "CHANGELOG.md",
       "include-component-in-tag": false,
       "include-v-in-tag": false,
-      "pull-request-title-pattern": "chore(preview): build release ${version}",
+      "pull-request-title-pattern": "chore(main): production release ${version}",
       "release-type": "node"
     }
   },
@@ -192,22 +192,23 @@ The pipeline is controlled by three workflow files in `.github/workflows/`.
 Runs on `preview`. This is where the logic lives.
 
 * **Job 1 (`build-release`):** Uses `release-please` to scan history and draft the Release PR.
-* **Job 2 (`merge-release`):** Runs *only* when the Release PR is merged. It creates the GitHub Release and applies the tag to `preview`.
-* **Job 3 (`request-release`):** Extracts the new version number using `jq` and opens a PR to promote code to `main`.
+* **Step: Retargeting:** Once the PR is created, a script immediately edits the Pull Request to target `main` instead of `preview`.
+* **Result:** A pending PR titled `chore(main): production release 1.x.x` that is ready to merge into Production.
 
-### `02-tag-release.yml` (The Mirror)
+### `02-publish-release.yml` (The Publisher)
 
 Runs on `main`.
 
-* Since the tag was originally created on `preview`, this action forces the Git Tag to move from the `preview` commit hash to the `main` commit hash.
-* This ensures that if a user downloads "Source Code (zip)" from the Releases page, they get the `main` branch code.
+* **Trigger:** Runs specifically when a Pull Request is **closed** (merged) on `main`.
+* **Action:** It detects the release commit, creates the official Git Tag (e.g., `1.1.0`), and publishes the GitHub Release.
 
 ### `03-sync-release.yml` (The Loop)
 
 Runs on `main`.
 
-* After a successful deployment to `main`, this action opens a PR from `main` -> `develop` (or `dev`).
-* This ensures the `CHANGELOG.md` and `package.json` updates propagate back to the development environment.
+* **Trigger:** Runs after a successful merge to `main`.
+* **Action:** Opens a PR from `main` -> `develop`.
+* **Purpose:** Ensures the `CHANGELOG.md` and `package.json` updates propagate back to the development environment, keeping all branches in sync.
 
 ---
 
@@ -215,18 +216,18 @@ Runs on `main`.
 
 We operate on a modified GitFlow optimized for automated releases.
 
-1. **Develop:** Create a feature branch from `develop` (or `preview`). Commit using Conventional Commits.
+1. **Develop:** Create a feature branch from `develop`. Commit using Conventional Commits.
 2. **Merge to Preview:** Open a Pull Request from `feat/my-feature` -> `preview`.
-3. **The Draft (Action 01):**
+3. **The Draft (01-build-release.yml):**
     * Google's `release-please` bot scans the commits on `preview`.
     * It calculates the next version (e.g., `1.1.0`).
-    * It opens a special PR: **`chore(preview): build release 1.1.0`**.
-4. **The Release (Action 01):**
-    * When a maintainer merges the "build release" PR, the bot creates a Git Tag (e.g., `1.1.0`) on `preview`.
-    * A new PR is automatically opened to merge `preview` -> `main`.
-5. **Production (Action 02):**
-    * Merging to `main` triggers a "Tag Mirror" action, forcing the `1.1.0` tag to point to the `main` commit, ensuring Production releases point to the Production branch code.
-6. **Sync (Action 03):**
+    * It opens a special PR: **`chore(main): build release 1.1.0`**.
+    * In an isolated step, we automatically retarget the release PR from `preview` into `main`.
+4. **The Release (02-publish-release.yml):**
+    * When a maintainer merges the "build release" PR into `main`, Google's `release-please` bot wakes up.
+    * The bot creates a Git Tag (e.g., `1.1.0`) on `main`.
+    * The bot publishes a Release (e.g., `1.1.0`) pointing to `main`.
+5. **Sync (03-sync-release.yml):**
     * `main` automatically opens a PR back to `develop` to ensure the changelog and version number are synchronized across the board.
 
 ---
@@ -241,9 +242,9 @@ We operate on a modified GitFlow optimized for automated releases.
 
 **Q: The release happened, but `main` wasn't tagged.**
 
-* Check `02-tag-release.yml`.
+* Check `02-publish-release.yml`.
 * Ensure the `RELEASE_PLEASE_TOKEN` (or the bot user) has `contents: write` permissions.
-* You can manually run the `tag-release` workflow via the Actions tab.
+* Ensure you merged the PR into `main` and not `preview`.
 
 **Q: I merged a `feat`, but the version didn't bump.**
 
