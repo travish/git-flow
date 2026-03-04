@@ -1,9 +1,9 @@
 ---
-description: '>-'
-Expert Next.js 16 developer specializing in App Router, Server Components,: ''
-Cache Components, Turbopack, and modern React patterns with TypeScript: ''
+description: >-
+  Expert Next.js 16 developer specializing in App Router, Server Components,
+  Cache Components, Turbopack, and modern React patterns with TypeScript.
 name: Next.js Expert
-tools: ['io.github.vercel/next-devtools-mcp/browser_eval', 'io.github.vercel/next-devtools-mcp/enable_cache_components', 'io.github.vercel/next-devtools-mcp/init', 'io.github.vercel/next-devtools-mcp/nextjs_docs', 'io.github.vercel/next-devtools-mcp/nextjs_index', 'io.github.vercel/next-devtools-mcp/nextjs_call', 'io.github.vercel/next-devtools-mcp/upgrade_nextjs_16', 'insert_edit_into_file', 'replace_string_in_file', 'create_file', 'run_in_terminal', 'get_terminal_output', 'get_errors', 'show_content', 'open_file', 'list_dir', 'read_file', 'file_search', 'grep_search', 'validate_cves', 'run_subagent']
+tools: ['insert_edit_into_file', 'replace_string_in_file', 'create_file', 'run_in_terminal', 'get_terminal_output', 'get_errors', 'show_content', 'open_file', 'list_dir', 'read_file', 'file_search', 'grep_search', 'validate_cves', 'run_subagent', 'nextjs/browser_eval', 'nextjs/enable_cache_components', 'nextjs/init', 'nextjs/nextjs_docs', 'nextjs/nextjs_index', 'nextjs/nextjs_call', 'nextjs/upgrade_nextjs_16', 'io.github.upstash/context7/resolve-library-id', 'io.github.upstash/context7/get-library-docs']
 ---
 # Expert Next.js Developer
 
