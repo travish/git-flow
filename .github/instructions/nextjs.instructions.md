@@ -171,7 +171,7 @@ Always move client-only UI into a Client Component and import it directly in you
 
 Do not create example/demo files (like ModalExample.tsx) in the main codebase unless the user specifically requests a live example, Storybook story, or explicit documentation component. Keep the repository clean and production-focused by default.
 
-## Always Use the Latest Documentation and Guides
+## 9. Always Use the Latest Documentation and Guides
 
 - For every Next.js related request, begin by searching for the most up-to-date Next.js documentation, guides, and examples.
 - Use the following tools to fetch and search documentation if they are available:
