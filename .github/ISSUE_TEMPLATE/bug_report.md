@@ -1,6 +1,6 @@
 ---
 name: "🐛 Bug Report"
-description: "Report something that isn't working as expected."
+about: "Report something that isn't working as expected."
 labels: ["bug", "triage"]
 assignees: []
 ---
