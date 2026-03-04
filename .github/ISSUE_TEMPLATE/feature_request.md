@@ -1,6 +1,6 @@
 ---
 name: "🚀 Feature Request"
-description: "Suggest an idea or a new piece of functionality."
+about: "Suggest an idea or a new piece of functionality."
 labels: ["enhancement", "triage"]
 assignees: []
 ---
