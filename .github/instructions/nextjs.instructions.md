@@ -167,11 +167,11 @@ Always move client-only UI into a Client Component and import it directly in you
 - **Turbopack is the default dev bundler.** Configure via the top-level `turbopack` field in `next.config.*` (do not use the removed `experimental.turbo`).
 - **Typed routes are stable** via `typedRoutes` (TypeScript required).
 
-## Avoid Unnecessary Example Files
+## 9. Avoid Unnecessary Example Files
 
 Do not create example/demo files (like ModalExample.tsx) in the main codebase unless the user specifically requests a live example, Storybook story, or explicit documentation component. Keep the repository clean and production-focused by default.
 
-## 9. Always Use the Latest Documentation and Guides
+## 10. Always Use the Latest Documentation and Guides
 
 - For every Next.js related request, begin by searching for the most up-to-date Next.js documentation, guides, and examples.
 - Use the following tools to fetch and search documentation if they are available:
