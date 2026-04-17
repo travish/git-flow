@@ -19,4 +19,4 @@ Thanks for using this project. Use the correct channel below so maintainers can 
 
 ## Code Of Conduct Reports
 
-For Code of Conduct concerns, follow `.github/CODE_OF_CONDUCT.md` reporting guidance.
+For Code of Conduct concerns, follow [`.github/CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md) reporting guidance.

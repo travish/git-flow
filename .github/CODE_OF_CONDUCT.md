@@ -26,7 +26,8 @@ This Code of Conduct applies within all project spaces, and also applies when an
 ## Reporting
 Instances of abusive, harassing, or otherwise unacceptable behavior may be reported through one of the following channels:
 
-- Open a discussion in this repository's Discussions area: https://github.com/travish/git-flow/discussions
+- Contact the maintainers privately through GitHub.
 - If you are reporting abuse on GitHub and need platform-level intervention, use GitHub's report abuse form: https://support.github.com/contact/report-abuse
 
+Please do not open a public GitHub Discussion for an initial Code of Conduct report, as reports may include sensitive personal information. Public discussions may be used only for non-sensitive moderation follow-up at a maintainer's request.
 All complaints will be reviewed and investigated promptly and fairly. Maintainers aim to acknowledge reports within 5 business days.
