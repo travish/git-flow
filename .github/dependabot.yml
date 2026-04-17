@@ -10,3 +10,6 @@ updates:
     target-branch: "preview"
     schedule:
       interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
