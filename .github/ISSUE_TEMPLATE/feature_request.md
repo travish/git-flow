@@ -1,21 +1,39 @@
-## Problem Statement
+---
+name: "🚀 Feature Request"
+about: "Suggest an idea or a new piece of functionality."
+labels: ["enhancement", "triage"]
+assignees: []
+---
 
-What problem are you trying to solve?
+## 🎯 Overview
+### [Inference] Value Proposition
+---
 
-## Proposed Change
+## 👤 User Story
+**As a** [type of user],
+**I want to** [perform some action],
+**So that** [I can achieve some goal/result].
 
-Describe the change you want.
+---
 
-## Acceptance Criteria
+## ✅ Acceptance Criteria
+- [ ] [Criterion 1]
+- [ ] [Criterion 2]
+- [ ] [Technical/Performance Requirement]
 
-- [ ] Criterion 1
-- [ ] Criterion 2
+---
 
-## Scope
+## 🛠️ Proposed Implementation
+### [Speculation] Potential Impact
+---
 
-- In scope:
-- Out of scope:
+## 🎨 Visuals / Mockups
+---
 
-## Additional Context
+## 🗂️ Metadata
+- **Estimated Effort:** [Low / Medium / High]
+- **Target Milestone:** [e.g., Q1 Release]
+- **Related Issues:** [e.g., #123]
 
-Related issues, links, or implementation notes.
+---
+**Note:** Please do not delete the section headers. Robots use these to parse content for automated project board updates.
