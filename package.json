@@ -1,6 +1,6 @@
 {
   "name": "git-flow",
-  "version": "3.0.0",
+  "version": "3.1.2",
   "homepage": "https://github.com/travish/git-flow#readme",
   "bugs": {
     "url": "https://github.com/travish/git-flow/issues"
@@ -15,8 +15,8 @@
   },
   "dependencies": {},
   "devDependencies": {
-    "@commitlint/cli": "^20.4.0",
-    "@commitlint/config-conventional": "^20.4.0",
+    "@commitlint/cli": "^20.5.0",
+    "@commitlint/config-conventional": "^20.5.0",
     "husky": "^9.1.7"
   }
 }

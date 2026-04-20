@@ -1,5 +1,30 @@
 # Changelog
 
+## [3.1.2](https://github.com/travish/git-flow/compare/3.1.1...3.1.2) (2026-04-17)
+
+
+### Reverts
+
+* 296d9b3 ([3397f49](https://github.com/travish/git-flow/commit/3397f4970fd5c7223664dedf28000fca1d04b6bb))
+
+## [3.1.1](https://github.com/travish/git-flow/compare/3.1.0...3.1.1) (2026-03-04)
+
+
+### Bug Fixes
+
+* bug_report.md, feature_request.md frontmatter fix ([588b486](https://github.com/travish/git-flow/commit/588b486feb48f01757c07654299d3c2e4d674cac))
+* frontmatter validity ([c23d263](https://github.com/travish/git-flow/commit/c23d263c1c8be0127454a94016d3906681f761da))
+* nextjs.instructions.md numbering ([aab0507](https://github.com/travish/git-flow/commit/aab0507ba1659285497514595981858422dd50c0))
+* nextjs.instructions.md numbering ([a800064](https://github.com/travish/git-flow/commit/a800064f09ba9063aa7a704d0a7093892d9436ed))
+* nextjs.instructions.md typos ([1c2ca87](https://github.com/travish/git-flow/commit/1c2ca871b9828b5c0203e696bcdbc8eb96ea57fc))
+
+## [3.1.0](https://github.com/travish/git-flow/compare/3.0.0...3.1.0) (2026-02-04)
+
+
+### Features
+
+* finalize ([fe3c25d](https://github.com/travish/git-flow/commit/fe3c25d34feeb1a553241b1a7cab7501590c213f))
+
 ## [3.0.0](https://github.com/travish/git-flow/compare/2.2.0...3.0.0) (2026-02-04)
 
 
