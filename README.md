@@ -100,7 +100,7 @@ git push -u origin preview
     * Require Pull Requests before merging.
     * (Optional) Require status checks to pass.
     * Under **Allow force pushes**, enable it for the PAT user (or service account) associated with `RELEASE_PLEASE_TOKEN`.
-      * *Why?* After every release, `03-sync-release.yml` fast-forwards `preview` to `main` using `--force-with-lease`. Without this exemption the push will be rejected by branch protection, leaving `preview` stale and re-introducing the false-positive PR diff flags.
+      * *Why?* After every release, `03-sync-release.yml` resets `preview` to the current `main` tip using `--force-with-lease` so the staging branch matches production exactly. This is only safe if `preview` is treated as a disposable staging branch and does not contain commits that need to be preserved outside `main`; any required work on `preview` must be merged through to `main` before the sync runs. Without this exemption the push will be rejected by branch protection, leaving `preview` stale and re-introducing the false-positive PR diff flags.
 3. Add a rule for `main`:
 * **Lock this branch** (read-only) or Restrict pushes to only specific people/bots.
 * Since releases are automated via PRs from `preview`, humans should rarely push directly to `main`.
