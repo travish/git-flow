@@ -211,8 +211,9 @@ Runs on `main`.
 * **Trigger:** Runs after a successful merge to `main`.
 * **Action 1:** Opens a PR from `main` -> `develop`.
 * **Purpose:** Ensures the `CHANGELOG.md` and `package.json` updates propagate back to the development environment, keeping all branches in sync.
-* **Action 2:** Fast-forwards `preview` to `main` using `--force-with-lease`.
+* **Action 2:** Fast-forwards `preview` to `main` after verifying `preview` is a strict ancestor of `main`.
 * **Purpose:** Prevents false-positive PR review flags. Without this step, feature PRs opened from `develop` into `preview` would appear to modify `CHANGELOG.md` and `package.json` even though the feature code never touched those files — because `preview` was behind `main`'s release commit.
+* **Safety:** Before touching `preview`, the workflow runs `git merge-base --is-ancestor origin/preview origin/main`. If `preview` has diverged or is ahead of `main` (i.e., it contains commits not present in `main`), the push is skipped and the workflow fails visibly so the divergence can be resolved manually. No history is ever rewritten.
 
 ---
 
@@ -233,11 +234,19 @@ We operate on a modified GitFlow optimized for automated releases.
     * The bot publishes a Release (e.g., `1.1.0`) pointing to `main`.
 5. **Sync (03-sync-release.yml):**
     * `main` automatically opens a PR back to `develop` to ensure the changelog and version number are synchronized across the board.
-    * `preview` is immediately fast-forwarded to `main`'s HEAD, ensuring new feature PRs opened from `develop` produce clean diffs with no stale version/changelog noise.
+    * `preview` is fast-forwarded to `main`'s HEAD — but only after confirming `preview` is a strict ancestor of `main`. If `preview` has diverged, the workflow fails and requires manual resolution before the fast-forward can proceed.
 
 ---
 
 ## 6. Troubleshooting
+
+**Q: `sync-release` failed with "'preview' is not a strict ancestor of 'main'".**
+
+* `preview` contains commits that are not in `main` — it has either diverged or moved ahead of `main` outside of the normal release flow.
+* Inspect the divergence: `git log origin/main..origin/preview` will list the extra commits on `preview`.
+* Common causes: a direct push to `preview`, a manually merged PR that bypassed the release flow, or a reverted release commit.
+* Resolve by either cherry-picking the extra commits into a proper feature PR, or by manually resetting `preview` to `main` if the commits are no longer needed: `git push origin origin/main:refs/heads/preview --force-with-lease`.
+* Once `preview` is back in line with `main`, re-run `03-sync-release.yml` via **Actions → sync-release → Run workflow**.
 
 **Q: The "Build Release" PR isn't appearing.**
 

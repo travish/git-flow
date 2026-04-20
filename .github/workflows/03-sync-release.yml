@@ -95,11 +95,29 @@ jobs:
             exit 0
           fi
 
+          # Ancestry check: verify 'preview' is a strict ancestor of 'main' before
+          # touching anything. This guarantees the operation is a true fast-forward
+          # (no commits already on 'preview' can be dropped).
+          #
+          # git merge-base --is-ancestor <A> <B> exits 0 when A is an ancestor of B,
+          # and exits 1 when it is not (diverged, or preview is ahead of main).
+          if ! git merge-base --is-ancestor origin/preview origin/main; then
+            echo "⚠️  Skipping fast-forward: 'preview' ($PREVIEW_SHA) is not a strict" \
+                 "ancestor of 'main' ($MAIN_SHA)."
+            echo "    'preview' may contain commits not yet in 'main' (ahead or diverged)."
+            echo "    Resolve the divergence manually before re-running this workflow."
+            exit 1
+          fi
+
           echo "Fast-forwarding 'preview' from $PREVIEW_SHA → $MAIN_SHA"
 
           # Push main's HEAD directly onto the preview ref.
           # --force-with-lease ensures we only overwrite the ref we fetched above,
           # guarding against a concurrent push to 'preview' between our fetch and push.
+          # The ancestry check above guarantees this is a true fast-forward; the
+          # --force flag is required only because git push refuses to move a remote
+          # branch pointer without it, even for fast-forwards, unless the local
+          # tracking ref is set up. No history is rewritten or lost.
           git push origin "origin/main:refs/heads/preview" --force-with-lease=refs/heads/preview:"$PREVIEW_SHA"
 
           echo "✅ 'preview' successfully fast-forwarded to HEAD of 'main'."
