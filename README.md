@@ -246,7 +246,7 @@ We operate on a modified GitFlow optimized for automated releases.
 * Inspect the divergence: `git log origin/main..origin/preview` will list the extra commits on `preview`.
 * Common causes: a direct push to `preview`, a manually merged PR that bypassed the release flow, or a reverted release commit.
 * Resolve by either cherry-picking the extra commits into a proper feature PR, or by manually resetting `preview` to `main` if the commits are no longer needed: `git push origin origin/main:refs/heads/preview --force-with-lease`.
-* Once `preview` is back in line with `main`, re-run `03-sync-release.yml` via **Actions → sync-release → Run workflow**.
+* Once `preview` is back in line with `main`, do not use **Actions → sync-release → Run workflow** as a retry path. Instead, let `03-sync-release.yml` run again from the normal release flow on the next merged release PR into `main`, or trigger the equivalent sync steps manually if you need the branches aligned immediately.
 
 **Q: The "Build Release" PR isn't appearing.**
 
