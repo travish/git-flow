@@ -3,7 +3,7 @@
 name: sync-release
 
 permissions:
-  contents: read
+  contents: write
   pull-requests: write
 
 on:
@@ -23,6 +23,9 @@ jobs:
   #          updates and version bumps created by the release process)
   #          into the 'develop' branch. This ensures future development
   #          builds upon the latest release artifacts and version numbers.
+  #          After syncing, 'preview' is fast-forwarded to 'main' so that
+  #          future feature PRs into 'preview' are not flagged for carrying
+  #          stale version/changelog changes.
   # --------------------------------------------------------------------------------------------------------------------
   sync-release:
     # Only execute if the Pull Request was actually merged (not just closed/discarded).
@@ -30,6 +33,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Use the PAT so that the push step below can bypass branch protection rules.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          fetch-depth: 0
 
       # ----------------------------------------------------------------------------------------------------------------
       # Step: Create Sync PR (Main -> Dev)
@@ -53,3 +60,47 @@ jobs:
             This PR backfills the version bump and changelog to 'develop'. \
             If there are conflicts, please resolve them manually." \
             || echo "PR likely already exists or no changes detected. Skipping."
+
+      # ----------------------------------------------------------------------------------------------------------------
+      # Step: Fast-Forward Preview to Main
+      # Purpose: Eliminates false-positive PR review flags on the 'preview' branch.
+      #
+      # Root cause: After a release is merged into 'main', release-please writes a
+      # version bump and CHANGELOG update directly onto 'preview' (via the release PR
+      # head branch). Meanwhile, 'develop' receives those same changes through the
+      # sync PR created above. If 'preview' is NOT advanced to match, any feature PR
+      # opened from 'develop' -> 'preview' will appear to modify CHANGELOG.md and
+      # package.json even though the feature itself never touched those files.
+      #
+      # Fix: Immediately after a release lands on 'main', reset 'preview' to the
+      # exact same commit as 'main'. Because the release commits are already present
+      # on both branches at this point (they were merged from the release-please PR),
+      # this is a true fast-forward — no history is rewritten or lost.
+      #
+      # Note: This push requires the RELEASE_PLEASE_TOKEN PAT to have bypass rights
+      # on any 'preview' branch protection rule that would otherwise block force-pushes.
+      # In GitHub: Settings → Branches → preview rule → "Allow force pushes" → specify
+      # the bot/PAT user, OR temporarily exempt the actor.
+      # ----------------------------------------------------------------------------------------------------------------
+      - name: Fast-Forward Preview to Main
+        run: |
+          git fetch origin main
+          git fetch origin preview
+
+          MAIN_SHA=$(git rev-parse origin/main)
+          PREVIEW_SHA=$(git rev-parse origin/preview)
+
+          if [ "$MAIN_SHA" = "$PREVIEW_SHA" ]; then
+            echo "'preview' is already at the same commit as 'main' ($MAIN_SHA). Nothing to do."
+            exit 0
+          fi
+
+          echo "Fast-forwarding 'preview' from $PREVIEW_SHA → $MAIN_SHA"
+
+          # Push main's HEAD directly onto the preview ref.
+          # --force-with-lease ensures we only overwrite the ref we fetched above,
+          # guarding against a concurrent push to 'preview' between our fetch and push.
+          git push origin "origin/main:refs/heads/preview" --force-with-lease=refs/heads/preview:"$PREVIEW_SHA"
+
+          echo "✅ 'preview' successfully fast-forwarded to HEAD of 'main'."
+

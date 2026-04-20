@@ -99,6 +99,8 @@ git push -u origin preview
 2. Add a rule for `preview`:
     * Require Pull Requests before merging.
     * (Optional) Require status checks to pass.
+    * Under **Allow force pushes**, enable it for the PAT user (or service account) associated with `RELEASE_PLEASE_TOKEN`.
+      * *Why?* After every release, `03-sync-release.yml` fast-forwards `preview` to `main` using `--force-with-lease`. Without this exemption the push will be rejected by branch protection, leaving `preview` stale and re-introducing the false-positive PR diff flags.
 3. Add a rule for `main`:
 * **Lock this branch** (read-only) or Restrict pushes to only specific people/bots.
 * Since releases are automated via PRs from `preview`, humans should rarely push directly to `main`.
@@ -207,8 +209,10 @@ Runs on `main`.
 Runs on `main`.
 
 * **Trigger:** Runs after a successful merge to `main`.
-* **Action:** Opens a PR from `main` -> `develop`.
+* **Action 1:** Opens a PR from `main` -> `develop`.
 * **Purpose:** Ensures the `CHANGELOG.md` and `package.json` updates propagate back to the development environment, keeping all branches in sync.
+* **Action 2:** Fast-forwards `preview` to `main` using `--force-with-lease`.
+* **Purpose:** Prevents false-positive PR review flags. Without this step, feature PRs opened from `develop` into `preview` would appear to modify `CHANGELOG.md` and `package.json` even though the feature code never touched those files — because `preview` was behind `main`'s release commit.
 
 ---
 
@@ -229,6 +233,7 @@ We operate on a modified GitFlow optimized for automated releases.
     * The bot publishes a Release (e.g., `1.1.0`) pointing to `main`.
 5. **Sync (03-sync-release.yml):**
     * `main` automatically opens a PR back to `develop` to ensure the changelog and version number are synchronized across the board.
+    * `preview` is immediately fast-forwarded to `main`'s HEAD, ensuring new feature PRs opened from `develop` produce clean diffs with no stale version/changelog noise.
 
 ---
 
