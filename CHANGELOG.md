@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.2](https://github.com/travish/git-flow/compare/3.1.1...3.1.2) (2026-04-17)
+
+
+### Reverts
+
+* revert 296d9b3 ([3397f49](https://github.com/travish/git-flow/commit/3397f4970fd5c7223664dedf28000fca1d04b6bb))
+
 ## [3.1.1](https://github.com/travish/git-flow/compare/3.1.0...3.1.1) (2026-03-04)
 
 
