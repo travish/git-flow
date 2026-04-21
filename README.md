@@ -99,8 +99,8 @@ git push -u origin preview
 2. Add a rule for `preview`:
     * Require Pull Requests before merging.
     * (Optional) Require status checks to pass.
-    * Under **Allow force pushes**, enable it for the PAT user (or service account) associated with `RELEASE_PLEASE_TOKEN`.
-      * *Why?* After every release, `03-sync-release.yml` resets `preview` to the current `main` tip using `--force-with-lease` so the staging branch matches production exactly. This is only safe if `preview` is treated as a disposable staging branch and does not contain commits that need to be preserved outside `main`; any required work on `preview` must be merged through to `main` before the sync runs. Without this exemption the push will be rejected by branch protection, leaving `preview` stale and re-introducing the false-positive PR diff flags.
+    * Keep normal branch protections in place; the sync workflow now performs a standard non-force fast-forward push after an ancestry check.
+      * *Why?* This preserves branch history safety while still keeping `preview` aligned with `main` when it is legitimately behind.
 3. Add a rule for `main`:
 * **Lock this branch** (read-only) or Restrict pushes to only specific people/bots.
 * Since releases are automated via PRs from `preview`, humans should rarely push directly to `main`.
@@ -213,7 +213,7 @@ Runs on `main`.
 * **Purpose:** Ensures the `CHANGELOG.md` and `package.json` updates propagate back to the development environment, keeping all branches in sync.
 * **Action 2:** Fast-forwards `preview` to `main` after verifying `preview` is a strict ancestor of `main`.
 * **Purpose:** Prevents false-positive PR review flags. Without this step, feature PRs opened from `develop` into `preview` would appear to modify `CHANGELOG.md` and `package.json` even though the feature code never touched those files — because `preview` was behind `main`'s release commit.
-* **Safety:** Before touching `preview`, the workflow runs `git merge-base --is-ancestor origin/preview origin/main`. If `preview` has diverged or is ahead of `main` (i.e., it contains commits not present in `main`), the push is skipped and the workflow fails visibly so the divergence can be resolved manually. No history is ever rewritten.
+* **Safety:** Before touching `preview`, the workflow runs `git merge-base --is-ancestor origin/preview origin/main`. If `preview` has diverged or is ahead of `main` (i.e., it contains commits not present in `main`), the push is skipped and the workflow fails visibly so the divergence can be resolved manually. The update itself uses a normal non-force `git push`, so no force-push exemption is needed for routine operation.
 
 ---
 
@@ -245,7 +245,7 @@ We operate on a modified GitFlow optimized for automated releases.
 * `preview` contains commits that are not in `main` — it has either diverged or moved ahead of `main` outside of the normal release flow.
 * Inspect the divergence: `git log origin/main..origin/preview` will list the extra commits on `preview`.
 * Common causes: a direct push to `preview`, a manually merged PR that bypassed the release flow, or a reverted release commit.
-* Resolve by either cherry-picking the extra commits into a proper feature PR, or by manually resetting `preview` to `main` if the commits are no longer needed: `git push origin origin/main:refs/heads/preview --force-with-lease`.
+* Resolve by either cherry-picking the extra commits into a proper feature PR, or (as an exceptional manual recovery path) resetting `preview` to `main` if the commits are no longer needed: `git push origin origin/main:refs/heads/preview --force-with-lease`.
 * Once `preview` is back in line with `main`, do not use **Actions → sync-release → Run workflow** as a retry path. Instead, let `03-sync-release.yml` run again from the normal release flow on the next merged release PR into `main`, or trigger the equivalent sync steps manually if you need the branches aligned immediately.
 
 **Q: The "Build Release" PR isn't appearing.**

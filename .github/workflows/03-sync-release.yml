@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # Use the PAT so that the push step below can bypass branch protection rules.
+          # Use the PAT for consistent auth across gh + git operations.
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           fetch-depth: 0
 
@@ -77,10 +77,9 @@ jobs:
       # on both branches at this point (they were merged from the release-please PR),
       # this is a true fast-forward — no history is rewritten or lost.
       #
-      # Note: This push requires the RELEASE_PLEASE_TOKEN PAT to have bypass rights
-      # on any 'preview' branch protection rule that would otherwise block force-pushes.
-      # In GitHub: Settings → Branches → preview rule → "Allow force pushes" → specify
-      # the bot/PAT user, OR temporarily exempt the actor.
+      # Note: The update below is a normal non-force push and succeeds only when
+      # 'preview' can be fast-forwarded to 'main' (enforced by the ancestry check).
+      # Standard branch protections still apply.
       # ----------------------------------------------------------------------------------------------------------------
       - name: Fast-Forward Preview to Main
         run: |
@@ -111,14 +110,10 @@ jobs:
 
           echo "Fast-forwarding 'preview' from $PREVIEW_SHA → $MAIN_SHA"
 
-          # Push main's HEAD directly onto the preview ref.
-          # --force-with-lease ensures we only overwrite the ref we fetched above,
-          # guarding against a concurrent push to 'preview' between our fetch and push.
-          # The ancestry check above guarantees this is a true fast-forward; the
-          # --force flag is required only because git push refuses to move a remote
-          # branch pointer without it, even for fast-forwards, unless the local
-          # tracking ref is set up. No history is rewritten or lost.
-          git push origin "origin/main:refs/heads/preview" --force-with-lease=refs/heads/preview:"$PREVIEW_SHA"
+          # Push main's HEAD directly onto the preview ref as a regular push.
+          # Because of the ancestry check above, this can only succeed as a true
+          # fast-forward and will fail if the branch moved concurrently.
+          git push origin "origin/main:refs/heads/preview"
 
           echo "✅ 'preview' successfully fast-forwarded to HEAD of 'main'."
 
