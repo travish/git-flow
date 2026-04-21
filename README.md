@@ -99,8 +99,8 @@ git push -u origin preview
 2. Add a rule for `preview`:
     * Require Pull Requests before merging.
     * (Optional) Require status checks to pass.
-    * Keep normal branch protections in place; the sync workflow now performs a standard non-force fast-forward push after an ancestry check.
-      * *Why?* This preserves branch history safety while still keeping `preview` aligned with `main` when it is legitimately behind.
+    * Because the sync workflow updates `preview` with a standard non-force fast-forward `git push` after an ancestry check, explicitly allow the automation actor (for example, your GitHub Actions app/bot) to bypass this rule for `preview`.
+      * *Why?* Without that bypass/allow-list entry, GitHub will reject the workflow's direct push whenever "Require Pull Requests before merging" is enabled. With the bypass in place, you keep normal branch protections for humans while still allowing the controlled sync job to keep `preview` aligned with `main` when it is legitimately behind.
 3. Add a rule for `main`:
 * **Lock this branch** (read-only) or Restrict pushes to only specific people/bots.
 * Since releases are automated via PRs from `preview`, humans should rarely push directly to `main`.
