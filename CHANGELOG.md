@@ -1,11 +1,19 @@
 # Changelog
 
+## [3.1.3](https://github.com/travish/git-flow/compare/3.1.2...3.1.3) (2026-04-21)
+
+
+### Bug Fixes
+
+* reduce operational risk and configuration burden ([4db9fca](https://github.com/travish/git-flow/commit/4db9fca4761fdba650a1983e0de664dd5c14a9a8))
+* true fast-forward ([ee370e0](https://github.com/travish/git-flow/commit/ee370e044ffe73c603a082aae97edc0fa66b1c9f))
+
 ## [3.1.2](https://github.com/travish/git-flow/compare/3.1.1...3.1.2) (2026-04-17)
 
 
 ### Reverts
 
-* 296d9b3 ([3397f49](https://github.com/travish/git-flow/commit/3397f4970fd5c7223664dedf28000fca1d04b6bb))
+* revert 296d9b3 ([3397f49](https://github.com/travish/git-flow/commit/3397f4970fd5c7223664dedf28000fca1d04b6bb))
 
 ## [3.1.1](https://github.com/travish/git-flow/compare/3.1.0...3.1.1) (2026-03-04)
 
