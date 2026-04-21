@@ -110,10 +110,11 @@ jobs:
 
           echo "Fast-forwarding 'preview' from $PREVIEW_SHA → $MAIN_SHA"
 
-          # Push main's HEAD directly onto the preview ref as a regular push.
-          # Because of the ancestry check above, this can only succeed as a true
-          # fast-forward and will fail if the branch moved concurrently.
-          git push origin "origin/main:refs/heads/preview"
+          # Push the exact main commit validated above onto the preview ref as a
+          # regular push. Because of the ancestry check above, this can only
+          # succeed as a true fast-forward and will fail if the branch moved
+          # concurrently.
+          git push origin "$MAIN_SHA:refs/heads/preview"
 
-          echo "✅ 'preview' successfully fast-forwarded to HEAD of 'main'."
+          echo "✅ 'preview' successfully fast-forwarded to $MAIN_SHA."
 
