@@ -34,6 +34,7 @@ const CommitsConfiguration = {
                 'chore',    // Chores: Other changes that don't modify src or test files
 
                 // --- Custom Types ---
+                'config',   // Configuration: Changes to internal configuration files (e.g., .idea, .vsconfig, .editorconfig)
                 'perf',     // Performance: A code change that improves performance
                 'build',    // Build: Changes that affect the build system or external dependencies (npm, webpack, etc.)
                 'ci',       // CI: Changes to our CI configuration files and scripts (GitHub Actions, etc.)
