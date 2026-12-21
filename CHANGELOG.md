@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.1.4](https://github.com/travish/git-flow/compare/3.1.3...3.1.4) (2026-12-21)
+
+
+### Bug Fixes
+
+* better releases ([999fa31](https://github.com/travish/git-flow/commit/999fa31c2e9e67a03deb938a0c17d15bf523905e))
+* remove bump-patch-for-minor-pre-major ([8eb1b55](https://github.com/travish/git-flow/commit/8eb1b55c5ce147ba251ffcc07c43faa13df2c947))
+* remove duplicate changelog entries ([5bb27be](https://github.com/travish/git-flow/commit/5bb27befb8e38572ffc1160800ac9f4d3f00c733))
+
 ## [3.1.3](https://github.com/travish/git-flow/compare/3.1.2...3.1.3) (2026-04-21)
 
 
