@@ -101,7 +101,8 @@ function runAccount() {
 		const found = fields.find((f) => f.name === field.name);
 		const wantedNames = field.options.map((o) => o.name).join(", ");
 		if (found) {
-			const names = (found.options ?? []).map((o) => o.name).join(", ");
+			// The API lists options by name; `priority` holds their real order.
+			const names = (found.options ?? []).toSorted((a, b) => a.priority - b.priority).map((o) => o.name).join(", ");
 			console.log(`field ${field.name}: ${names === wantedNames ? "ok" : `DIFFERENT options (${names}), wanted ${wantedNames}`}`);
 		} else if (apply) {
 			const options = field.options.map((o, i) => ({ ...o, priority: i + 1 }));
@@ -124,7 +125,7 @@ function runPlan() {
 		if (plan.labels.create.length) console.log(`create labels: ${plan.labels.create.map((l) => l.name).join(", ")}`);
 		if (plan.labels.update.length) console.log(`update labels: ${plan.labels.update.map((u) => u.from).join(", ")}`);
 		for (const { issue, plan: p } of plan.issues) {
-			const parts = [p.type && `type ${p.type}${p.guessed ? " (from content)" : ""}`, p.priority && `priority ${p.priority}`];
+			const parts = [p.type && `type ${p.type}${p.overridden ? " (chosen by hand)" : ""}`, p.priority && `priority ${p.priority}`];
 			if (p.addLabel) parts.push(`add label ${p.addLabel}`);
 			if (p.unresolved) parts.push("NO TYPE FOUND");
 			console.log(`  #${issue.number} ${issue.state.toLowerCase()} [${issue.labels.join(", ")}] => ${parts.filter(Boolean).join(", ")} | ${issue.title}`);
@@ -171,20 +172,14 @@ function runApply() {
 		for (const { from, to } of plan.labels.update)
 			write(() => rest("PATCH", labelPath(from), { new_name: to.name, color: to.color, description: to.description }));
 		for (const { issue, plan: p } of plan.issues) {
-			if (p.type)
-				write(() =>
-					graphql(`mutation($issue: ID!, $type: ID!) { updateIssueIssueType(input: { issueId: $issue, issueTypeId: $type }) { clientMutationId } }`, {
-						issue: issue.id,
-						type: typeIds[p.type],
-					}),
-				);
+			// One request per issue, with the type and the priority as separate mutations in it.
+			const mutations = [];
+			if (p.type) mutations.push(`type: updateIssueIssueType(input: { issueId: "${issue.id}", issueTypeId: "${typeIds[p.type]}" }) { clientMutationId }`);
 			if (p.priority)
-				write(() =>
-					graphql(
-						`mutation($issue: ID!, $field: ID!, $option: ID!) { setIssueFieldValue(input: { issueId: $issue, issueFields: [{ fieldId: $field, singleSelectOptionId: $option }] }) { clientMutationId } }`,
-						{ issue: issue.id, field: priority.node_id, option: optionIds[p.priority] },
-					),
+				mutations.push(
+					`priority: setIssueFieldValue(input: { issueId: "${issue.id}", issueFields: [{ fieldId: "${priority.node_id}", singleSelectOptionId: "${optionIds[p.priority]}" }] }) { clientMutationId }`,
 				);
+			if (mutations.length) write(() => graphql(`mutation { ${mutations.join("\n")} }`));
 			if (p.addLabel) write(() => rest("POST", `repos/${owner}/${name}/issues/${issue.number}/labels`, { labels: [p.addLabel] }));
 		}
 		console.log(`${name}: ${plan.issues.length} issues updated`);

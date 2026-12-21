@@ -21,11 +21,12 @@ test("priority labels become priorities, and missing ones stay blank", () => {
 	assert.equal(planIssue(issue(["bug"])).priority, undefined);
 });
 
-test("existing values are kept, and unlabelled issues need an override", () => {
+test("existing values are kept, and an override wins over labels", () => {
 	assert.deepEqual(planIssue(issue(["bug", "p1-high"], { type: "Task", priority: "Low" })), {});
 	assert.deepEqual(planIssue(issue([])), { unresolved: true });
-	assert.deepEqual(planIssue(issue([]), "Bug"), { type: "Bug", guessed: true });
-	assert.equal(planIssue(issue(["enhancement"]), "Task").type, "Feature");
+	assert.deepEqual(planIssue(issue([]), "Bug"), { type: "Bug", overridden: true });
+	assert.equal(planIssue(issue(["enhancement"]), "Task").type, "Task");
+	assert.equal(planIssue(issue(["bug"], { type: "Bug" }), "Task").type, undefined);
 });
 
 test("area labels are renamed unless the new name is taken", () => {

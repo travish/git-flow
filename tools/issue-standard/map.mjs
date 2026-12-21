@@ -52,14 +52,17 @@ function typeFor(issue) {
 	return null;
 }
 
-/** What to set on one issue. A type or priority that is already set is never overwritten. */
+/**
+ * What to set on one issue. `override` is a type chosen by hand, and wins over the labels.
+ * A type or priority that is already set is never overwritten.
+ */
 export function planIssue(issue, override) {
 	const plan = {};
 	if (!issue.type) {
-		const type = typeFor(issue);
-		if (type ?? override) plan.type = type ?? override;
+		const type = override ?? typeFor(issue);
+		if (type) plan.type = type;
 		else plan.unresolved = true;
-		if (!type && override) plan.guessed = true;
+		if (override) plan.overridden = true;
 	}
 	if (!issue.priority) {
 		const label = Object.keys(PRIORITY_LABELS).find((l) => has(issue, l));
