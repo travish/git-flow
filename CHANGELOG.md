@@ -56,7 +56,6 @@
 
 * 02, 03 workflow_dispatch: {} ([580d2c4](https://github.com/travish/git-flow/commit/580d2c497f4abf35e6331f23c5d39a3063eadcdd))
 * detailed comments, README.md ([c13cf69](https://github.com/travish/git-flow/commit/c13cf69b2c792f99cd473932fa9c61183c794974))
-* generate RELEASE_PLEASE_TOKEN ([8f899f5](https://github.com/travish/git-flow/commit/8f899f5ef3ab750448fdf045af86b08922bfe47e))
 * generate RELEASE_PLEASE_TOKEN ([ff27d60](https://github.com/travish/git-flow/commit/ff27d606dc38941e676628b7a9057e695d829542))
 * get_version ([c4c00ef](https://github.com/travish/git-flow/commit/c4c00ef014c2e9042b321aaf6048de0e656ed422))
 * include-component-in-tag: false ([6d9ef90](https://github.com/travish/git-flow/commit/6d9ef90ec0d35db3edd0dece43c003d91e5249c5))
@@ -90,7 +89,6 @@
 ### Miscellaneous Chores
 
 * release 2.0.0 ([5061318](https://github.com/travish/git-flow/commit/506131825db5a345afc6fcbe988def73011c242c))
-* release 2.0.0 ([#47](https://github.com/travish/git-flow/issues/47)) ([6f90dae](https://github.com/travish/git-flow/commit/6f90dae420880a20b185b4692d4859df686bdbe6))
 * release 2.2.0 ([bab47b1](https://github.com/travish/git-flow/commit/bab47b15394a34c6b74889886b260df335420e6f))
 
 ## [2.2.0](https://github.com/travish/git-flow/compare/2.1.0...2.2.0) (2026-02-04)
@@ -100,7 +98,6 @@
 
 * 02, 03 workflow_dispatch: {} ([580d2c4](https://github.com/travish/git-flow/commit/580d2c497f4abf35e6331f23c5d39a3063eadcdd))
 * detailed comments, README.md ([c13cf69](https://github.com/travish/git-flow/commit/c13cf69b2c792f99cd473932fa9c61183c794974))
-* generate RELEASE_PLEASE_TOKEN ([8f899f5](https://github.com/travish/git-flow/commit/8f899f5ef3ab750448fdf045af86b08922bfe47e))
 * generate RELEASE_PLEASE_TOKEN ([ff27d60](https://github.com/travish/git-flow/commit/ff27d606dc38941e676628b7a9057e695d829542))
 * get_version ([c4c00ef](https://github.com/travish/git-flow/commit/c4c00ef014c2e9042b321aaf6048de0e656ed422))
 * include-component-in-tag: false ([6d9ef90](https://github.com/travish/git-flow/commit/6d9ef90ec0d35db3edd0dece43c003d91e5249c5))
@@ -132,7 +129,6 @@
 ### Miscellaneous Chores
 
 * release 2.0.0 ([5061318](https://github.com/travish/git-flow/commit/506131825db5a345afc6fcbe988def73011c242c))
-* release 2.0.0 ([#47](https://github.com/travish/git-flow/issues/47)) ([6f90dae](https://github.com/travish/git-flow/commit/6f90dae420880a20b185b4692d4859df686bdbe6))
 * release 2.2.0 ([bab47b1](https://github.com/travish/git-flow/commit/bab47b15394a34c6b74889886b260df335420e6f))
 
 ## [2.1.0](https://github.com/travish/git-flow/compare/2.0.0...2.1.0) (2026-02-04)
@@ -158,7 +154,6 @@
 ### Miscellaneous Chores
 
 * release 2.0.0 ([5061318](https://github.com/travish/git-flow/commit/506131825db5a345afc6fcbe988def73011c242c))
-* release 2.0.0 ([#47](https://github.com/travish/git-flow/issues/47)) ([6f90dae](https://github.com/travish/git-flow/commit/6f90dae420880a20b185b4692d4859df686bdbe6))
 
 ## [1.9.0](https://github.com/travish/git-flow/compare/1.8.0...1.9.0) (2026-02-03)
 
@@ -173,7 +168,6 @@
 ### Features
 
 * 02, 03 workflow_dispatch: {} ([580d2c4](https://github.com/travish/git-flow/commit/580d2c497f4abf35e6331f23c5d39a3063eadcdd))
-* generate RELEASE_PLEASE_TOKEN ([8f899f5](https://github.com/travish/git-flow/commit/8f899f5ef3ab750448fdf045af86b08922bfe47e))
 * generate RELEASE_PLEASE_TOKEN ([ff27d60](https://github.com/travish/git-flow/commit/ff27d606dc38941e676628b7a9057e695d829542))
 * get_version ([c4c00ef](https://github.com/travish/git-flow/commit/c4c00ef014c2e9042b321aaf6048de0e656ed422))
 * include-component-in-tag: false ([6d9ef90](https://github.com/travish/git-flow/commit/6d9ef90ec0d35db3edd0dece43c003d91e5249c5))
@@ -216,7 +210,6 @@
 
 ### Features
 
-* generate RELEASE_PLEASE_TOKEN ([8f899f5](https://github.com/travish/git-flow/commit/8f899f5ef3ab750448fdf045af86b08922bfe47e))
 * generate RELEASE_PLEASE_TOKEN ([ff27d60](https://github.com/travish/git-flow/commit/ff27d606dc38941e676628b7a9057e695d829542))
 * include-component-in-tag: false ([6d9ef90](https://github.com/travish/git-flow/commit/6d9ef90ec0d35db3edd0dece43c003d91e5249c5))
 * merge-release in 01-build-release.yml ([b40247b](https://github.com/travish/git-flow/commit/b40247b83bf2f9c252b677650419fc37c56c4fbc))
@@ -234,7 +227,6 @@
 
 ### Features
 
-* generate RELEASE_PLEASE_TOKEN ([8f899f5](https://github.com/travish/git-flow/commit/8f899f5ef3ab750448fdf045af86b08922bfe47e))
 * generate RELEASE_PLEASE_TOKEN ([ff27d60](https://github.com/travish/git-flow/commit/ff27d606dc38941e676628b7a9057e695d829542))
 * merge-release in 01-build-release.yml ([b40247b](https://github.com/travish/git-flow/commit/b40247b83bf2f9c252b677650419fc37c56c4fbc))
 * reintroduce .github/workflows/02-tag-release.yml ([c5696c3](https://github.com/travish/git-flow/commit/c5696c35578141e965c593aad83950bed42e7a69))
@@ -251,7 +243,6 @@
 
 ### Features
 
-* generate RELEASE_PLEASE_TOKEN ([8f899f5](https://github.com/travish/git-flow/commit/8f899f5ef3ab750448fdf045af86b08922bfe47e))
 * generate RELEASE_PLEASE_TOKEN ([ff27d60](https://github.com/travish/git-flow/commit/ff27d606dc38941e676628b7a9057e695d829542))
 * reintroduce .github/workflows/02-tag-release.yml ([c5696c3](https://github.com/travish/git-flow/commit/c5696c35578141e965c593aad83950bed42e7a69))
 
@@ -265,5 +256,4 @@
 
 ### Features
 
-* generate RELEASE_PLEASE_TOKEN ([8f899f5](https://github.com/travish/git-flow/commit/8f899f5ef3ab750448fdf045af86b08922bfe47e))
 * generate RELEASE_PLEASE_TOKEN ([ff27d60](https://github.com/travish/git-flow/commit/ff27d606dc38941e676628b7a9057e695d829542))
