@@ -63,7 +63,7 @@ jobs:
       # Note: Unlike the build workflow, 'skip-github-release' is NOT set,
       #       enabling the creation of the release artifacts.
       # ----------------------------------------------------------------------------------------------------------------
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@v5
         id: publish-release
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
