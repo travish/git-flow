@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.2.0](https://github.com/travish/git-flow/compare/3.1.4...3.2.0) (2026-12-21)
+
+
+### Features
+
+* turn the repository into a project template ([0d9e335](https://github.com/travish/git-flow/commit/0d9e335414f526300af6dec37a5b58454f1c730e))
+
+
+### Bug Fixes
+
+* let chosen issue types override labels ([6aa6226](https://github.com/travish/git-flow/commit/6aa6226356ba6c3b5986604a7007eb7b728e92a9))
+
 ## [3.1.4](https://github.com/travish/git-flow/compare/3.1.3...3.1.4) (2026-12-21)
 
 

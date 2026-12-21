@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { initProject } from "../../scripts/init-project.mjs";
+import { parseRemote } from "../../scripts/lib/github.mjs";
+import { planLabels, readLabels } from "../../scripts/lib/labels.mjs";
+
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+const copies = [];
+after(() => copies.forEach((dir) => rmSync(dir, { recursive: true })));
+
+function copy() {
+	const dir = mkdtempSync(join(tmpdir(), "git-flow-"));
+	copies.push(dir);
+	cpSync(ROOT, dir, { recursive: true, filter: (src) => !/[\\/](node_modules|\.git|\.idea)([\\/]|$)/.test(src) });
+	return dir;
+}
+
+test("init-project rewrites every reference to the template", () => {
+	const dir = copy();
+	initProject(dir, { owner: "someone", name: "my-app", description: "An app." });
+	const json = (f) => JSON.parse(readFileSync(join(dir, f), "utf8"));
+	assert.equal(json("package.json").name, "my-app");
+	assert.equal(json("package.json").scripts.test, undefined);
+	assert.equal(json("package-lock.json").packages[""].version, "0.1.0");
+	assert.deepEqual(json(".release-please-manifest.json"), { ".": "0.1.0" });
+	assert.equal(readFileSync(join(dir, "CHANGELOG.md"), "utf8"), "# Changelog\n");
+	assert.ok(!existsSync(join(dir, "tools")) && !existsSync(join(dir, "scripts/init-project.mjs")));
+	for (const f of readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()))
+		assert.ok(!readFileSync(join(f.parentPath, f.name), "utf8").includes("travish/git-flow"), f.name);
+});
+
+test("init-project refuses the template, bad names, and a second run", () => {
+	const dir = copy();
+	assert.throws(() => initProject(dir, { owner: "travish", name: "git-flow" }), /template itself/);
+	assert.throws(() => initProject(dir, { owner: "a", name: "MyApp" }), /package name/);
+	initProject(dir, { owner: "a", name: "b" });
+	assert.throws(() => initProject(dir, { owner: "a", name: "b" }), /set up already/);
+});
+
+test("issue forms only use labels from labels.json", () => {
+	const names = readLabels(join(ROOT, ".github/labels.json")).wanted.map((l) => l.name);
+	const forms = join(ROOT, ".github/ISSUE_TEMPLATE");
+	for (const f of readdirSync(forms).filter((f) => f !== "config.yml")) {
+		const text = readFileSync(join(forms, f), "utf8");
+		const used = JSON.parse(/^labels: (\[.*\])$/m.exec(text)[1]);
+		for (const label of used) assert.ok(names.includes(label), `${f}: ${label}`);
+		assert.match(text, /^type: (Bug|Feature|Task)$/m);
+	}
+});
+
+test("label planning finds missing and changed labels only", () => {
+	const wanted = [
+		{ name: "a", color: "ffffff", description: "" },
+		{ name: "b", color: "000000", description: "B" },
+		{ name: "c", color: "000000", description: "" },
+	];
+	const existing = [
+		{ name: "a", color: "FFFFFF", description: null },
+		{ name: "B", color: "000000", description: "B" },
+	];
+	const plan = planLabels(existing, wanted);
+	assert.deepEqual(plan.create.map((l) => l.name), ["c"]);
+	assert.deepEqual(plan.update.map((u) => u.from), ["B"]);
+});
+
+test("remote URLs are parsed", () => {
+	for (const url of ["https://github.com/a/b.md.git\n", "git@github.com:a/b.md.git", "https://github.com/a/b.md"])
+		assert.deepEqual(parseRemote(url), { owner: "a", name: "b.md" });
+	assert.equal(parseRemote("https://example.com/a/b"), null);
+});

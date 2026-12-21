@@ -16,6 +16,19 @@ Release PR titles follow the configured pattern:
 
 - `chore(main): production release <version>`
 
+## Issues
+
+Issues are organized the same way in every repository:
+
+- **Type** says what kind of work it is: Bug, Feature, or Task. The issue forms set it.
+- **Priority** is an issue field: Urgent, High, Medium, or Low. Set it in the sidebar when triaging.
+- **Effort** is an optional issue field: High, Medium, or Low.
+- **Labels** cover everything else, such as `security`, `blocked`, or `area: <name>`. Don't add labels for type or priority.
+
+New issues start with the `triage` label. Remove it once the type and priority are set. Close duplicates and declined issues with GitHub's close reasons.
+
+The standard labels are listed in `.github/labels.json`. Add a project's own labels, such as its areas, to `projectLabels` there, then run `node scripts/setup-repo.mjs`.
+
 ## Commit Message Rules
 
 Commit messages are validated by `commitlint` through `.husky/commit-msg`.
@@ -44,7 +57,7 @@ For major releases, include `BREAKING CHANGE:` in the footer or use `!` after th
 npm install
 ```
 
-Then validate commit messages by creating a test commit locally.
+This also installs the Git hook that checks commit messages.
 
 ## Pull Requests
 
