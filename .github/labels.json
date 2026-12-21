@@ -1,0 +1,21 @@
+{
+  "labels": [
+    { "name": "documentation", "color": "0075ca", "description": "Improvements or additions to documentation" },
+    { "name": "security", "color": "e99523", "description": "Affects security or privacy" },
+    { "name": "accessibility", "color": "f143ab", "description": "Barrier affecting people with disabilities" },
+    { "name": "triage", "color": "ededed", "description": "Needs a type, priority, or decision" },
+    { "name": "needs-spec", "color": "fcd34d", "description": "Needs more detail before work can start" },
+    { "name": "blocked", "color": "f87171", "description": "Waiting on something else" },
+    { "name": "spike", "color": "bfd4f2", "description": "Research first" },
+    { "name": "question", "color": "d876e3", "description": "Further information is requested" },
+    { "name": "good first issue", "color": "7057ff", "description": "Good for newcomers" },
+    { "name": "help wanted", "color": "008672", "description": "Extra attention is needed" },
+    { "name": "dependencies", "color": "0366d6", "description": "Pull requests that update a dependency file" },
+    { "name": "javascript", "color": "168700", "description": "Pull requests that update javascript code" },
+    { "name": "github_actions", "color": "000000", "description": "Pull requests that update GitHub Actions code" },
+    { "name": "autorelease: pending", "color": "ededed", "description": "Release PR waiting to be published" },
+    { "name": "autorelease: tagged", "color": "ededed", "description": "Release PR that has been published" }
+  ],
+  "projectLabels": [],
+  "removeWhenUnused": ["bug", "enhancement", "duplicate", "invalid", "wontfix"]
+}

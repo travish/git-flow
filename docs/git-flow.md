@@ -1,0 +1,176 @@
+# Release Guide
+
+This repository uses **Semantic Versioning** and an automated release pipeline driven by [Conventional Commits](https://www.conventionalcommits.org/). Commit messages decide the next version, and the pipeline writes the changelog, tags the release, publishes it, and brings the branches back in line.
+
+---
+
+## 1. Conventional Commits
+
+Every commit message determines the future of the software version. We use the Angular convention.
+
+### Format
+
+```text
+<type>(<scope>): <description>
+
+[optional body]
+
+[optional footer(s)]
+```
+
+### Commit Types
+
+| Type         | Triggers Release? | Description                                                                               |
+|--------------|-------------------|-------------------------------------------------------------------------------------------|
+| **feat**     | **YES (Minor)**   | Features: A new feature                                                                   |
+| **fix**      | **YES (Patch)**   | Bug Fixes: A bug fix                                                                      |
+| **perf**     | **YES (Patch)**   | Performance: A code change that improves performance                                      |
+| **docs**     | No                | Documentation: Documentation only changes                                                 |
+| **style**    | No                | Styles: Changes that do not affect the meaning of the code (white-space, formatting, etc) |
+| **refactor** | No                | Refactor: A code change that neither fixes a bug nor adds a feature                       |
+| **test**     | No                | Tests: Adding missing tests or correcting existing tests                                  |
+| **chore**    | No                | Chores: Other changes that don't modify src or test files                                 |
+| **config**   | No                | Configuration: Changes to internal configuration files (e.g., .editorconfig)              |
+| **build**    | No                | Build: Changes that affect the build system or external dependencies (npm, webpack, etc.) |
+| **ci**       | No                | CI: Changes to our CI configuration files and scripts (GitHub Actions, etc.)              |
+| **db**       | No                | Database: Database related changes (migrations, schema updates)                           |
+| **init**     | No                | Init: Initial commit or project initialization                                            |
+| **revert**   | No                | Revert: Reverts a previous commit                                                         |
+
+### Breaking Changes
+
+To trigger a **MAJOR** version bump (e.g., `1.0.0` -> `2.0.0`), add `BREAKING CHANGE:` in the footer or append a `!` after the type.
+
+> `feat!: remove support for node 12`
+
+Before version `1.0.0`, a breaking change bumps the **MINOR** version instead (`bump-minor-pre-major` in [`release-please-config.json`](../release-please-config.json)).
+
+---
+
+## 2. Setup
+
+New projects made from the template get all of this from the steps in the template's README. This section explains what those steps do.
+
+### Release token
+
+The default `GITHUB_TOKEN` can't trigger other workflows, so the pipeline needs a Personal Access Token.
+
+1. Go to **GitHub Settings** → **Developer Settings** → **Personal Access Tokens (Tokens (classic))**.
+2. Generate a token with the `repo` and `workflow` scopes.
+3. Save it as a repository secret. The command asks for the value:
+
+```bash
+gh secret set RELEASE_PLEASE_TOKEN
+```
+
+### Repository settings
+
+`node scripts/setup-repo.mjs` applies these. Add `--dry-run` to see the changes first. It is safe to run again.
+
+| Setting | Why |
+|---|---|
+| `develop` and `preview` branches exist | The workflows depend on them. |
+| Merge commits only, using the PR title and description | Puts the generated changelog in the merge commit. |
+| Head branches are not deleted automatically | `preview` is the head branch of some PRs into `main` and must survive the merge. |
+| GitHub Actions may create pull requests | Workflow 03 opens the sync PR. |
+| `main` and `develop` require pull requests | Administrators can still bypass this. An existing rule is left alone. |
+| Labels match `.github/labels.json` | Keeps issues the same across projects. GitHub's default type labels are deleted only if nothing uses them. |
+
+`preview` is not protected, because workflow 03 pushes to it directly. If you protect it, allow the token's owner to bypass the rule.
+
+### Local setup
+
+`npm install` also installs the Git hook that checks commit messages. These files control the rules:
+
+| File | Controls |
+|---|---|
+| [`commitlint.config.mjs`](../commitlint.config.mjs) | Allowed commit types |
+| [`.husky/commit-msg`](../.husky/commit-msg) | The Git hook |
+| [`release-please-config.json`](../release-please-config.json) | How versions are bumped |
+| [`.release-please-manifest.json`](../.release-please-manifest.json) | The current released version |
+
+*Test:* `git commit -m "bad message"` will fail. `git commit -m "feat: good message"` will pass.
+
+---
+
+## 3. Workflows
+
+The pipeline is controlled by three workflow files in `.github/workflows/`.
+
+### `01-build-release.yml` (The Brain)
+
+Runs on `preview`. This is where the logic lives.
+
+* **Job 1 (`build-release`):** Uses `release-please` to scan history and draft the Release PR.
+* **Step: Clean-up:** Removes changelog lines that point at merge commits, so each change is listed once.
+* **Step: Retargeting:** Edits the Pull Request to target `main` instead of `preview`. On the next run it is pointed back at `preview` first, so `release-please` can find and update it.
+* **Result:** A pending PR titled `chore(main): production release 1.x.x` that is ready to merge into Production.
+
+### `02-publish-release.yml` (The Publisher)
+
+Runs on `main`.
+
+* **Trigger:** Runs specifically when a Pull Request is **closed** (merged) on `main`.
+* **Action:** It detects the release commit, creates the official Git Tag (e.g., `1.1.0`), and publishes the GitHub Release.
+
+### `03-sync-release.yml` (The Loop)
+
+Runs on `main`.
+
+* **Trigger:** Runs after a successful merge to `main`.
+* **Action 1:** Opens a PR from `main` -> `develop`.
+* **Purpose:** Ensures the `CHANGELOG.md` and `package.json` updates propagate back to the development environment, keeping all branches in sync.
+* **Action 2:** Fast-forwards `preview` to `main` after verifying `preview` is a strict ancestor of `main`.
+* **Purpose:** Prevents false-positive PR review flags. Without this step, feature PRs opened from `develop` into `preview` would appear to modify `CHANGELOG.md` and `package.json` even though the feature code never touched those files — because `preview` was behind `main`'s release commit.
+* **Safety:** Before touching `preview`, the workflow runs `git merge-base --is-ancestor origin/preview origin/main`. If `preview` has diverged or is ahead of `main` (i.e., it contains commits not present in `main`), the push is skipped and the workflow fails visibly so the divergence can be resolved manually. The update itself uses a normal non-force `git push`, so no force-push exemption is needed for routine operation.
+
+---
+
+## 4. Branching Strategy
+
+We operate on a modified GitFlow optimized for automated releases.
+
+1. **Develop:** Create a feature branch from `develop`. Commit using Conventional Commits.
+2. **Merge to Preview:** Open a Pull Request from `feat/my-feature` -> `preview`.
+3. **The Draft (01-build-release.yml):**
+    * Google's `release-please` bot scans the commits on `preview`.
+    * It calculates the next version (e.g., `1.1.0`).
+    * It opens a special PR: **`chore(main): production release 1.1.0`**.
+    * In an isolated step, we automatically retarget the release PR from `preview` into `main`.
+4. **The Release (02-publish-release.yml):**
+    * When a maintainer merges the release PR into `main`, Google's `release-please` bot wakes up.
+    * The bot creates a Git Tag (e.g., `1.1.0`) on `main`.
+    * The bot publishes a Release (e.g., `1.1.0`) pointing to `main`.
+5. **Sync (03-sync-release.yml):**
+    * `main` automatically opens a PR back to `develop` to ensure the changelog and version number are synchronized across the board.
+    * `preview` is fast-forwarded to `main`'s HEAD — but only after confirming `preview` is a strict ancestor of `main`. If `preview` has diverged, the workflow fails and requires manual resolution before the fast-forward can proceed.
+
+---
+
+## 5. Troubleshooting
+
+**Q: `sync-release` failed with "'preview' is not a strict ancestor of 'main'".**
+
+* `preview` contains commits that are not in `main` — it has either diverged or moved ahead of `main` outside of the normal release flow.
+* Inspect the divergence: `git log origin/main..origin/preview` will list the extra commits on `preview`.
+* Common causes: a direct push to `preview`, a manually merged PR that bypassed the release flow, or a reverted release commit.
+* Resolve by either cherry-picking the extra commits into a proper feature PR, or (as an exceptional manual recovery path) resetting `preview` to `main` if the commits are no longer needed: `git push origin origin/main:refs/heads/preview --force-with-lease`.
+* Once `preview` is back in line with `main`, do not use **Actions → sync-release → Run workflow** as a retry path. Instead, let `03-sync-release.yml` run again from the normal release flow on the next merged release PR into `main`, or trigger the equivalent sync steps manually if you need the branches aligned immediately.
+
+**Q: The release PR isn't appearing.**
+
+* Did you use Conventional Commits (e.g., `feat:`)?
+* Check the Actions tab for `01-build-release.yml`.
+* Ensure `.release-please-manifest.json` matches the version in `package.json`.
+* Ensure the `name` in `package.json` is the same as the repository name. The workflow looks for a release branch named after the repository, and `release-please` names it after the package.
+
+**Q: The release happened, but `main` wasn't tagged.**
+
+* Check `02-publish-release.yml`.
+* Ensure the `RELEASE_PLEASE_TOKEN` (or the bot user) has `contents: write` permissions.
+* Ensure you merged the PR into `main` and not `preview`.
+
+**Q: I merged a `feat`, but the version didn't bump.**
+
+* Was the feature merged into `preview`?
+* Wait. The bot sometimes takes 2-3 minutes to run the scan and open the PR.
