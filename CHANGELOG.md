@@ -6,7 +6,6 @@
 ### Features
 
 * turn the repository into a project template ([0d9e335](https://github.com/travish/git-flow/commit/0d9e335414f526300af6dec37a5b58454f1c730e))
-* turn the repository into a project template ([#115](https://github.com/travish/git-flow/issues/115)) ([6abc7b0](https://github.com/travish/git-flow/commit/6abc7b01bac4d99c28576faa2577fdf6bd405d0c))
 
 
 ### Bug Fixes
