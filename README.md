@@ -26,16 +26,16 @@ You need [Node.js](https://nodejs.org/) 22.12 or later and the [GitHub CLI](http
    git push
    ```
 
-3. Apply the GitHub settings, which templates don't copy.
-
-   ```bash
-   node scripts/setup-repo.mjs
-   ```
-
-4. Add the [release token](docs/git-flow.md#release-token).
+3. Add the [release token](docs/git-flow.md#release-token). Do this before the next step, which starts the first release workflow.
 
    ```bash
    gh secret set RELEASE_PLEASE_TOKEN
+   ```
+
+4. Apply the GitHub settings, which templates don't copy.
+
+   ```bash
+   node scripts/setup-repo.mjs
    ```
 
 Then create a branch from `develop` and open your first pull request into `preview`.
