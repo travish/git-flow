@@ -17,7 +17,7 @@ on:
 jobs:
   # --------------------------------------------------------------------------------------------------------------------
   # Job: publish-release
-  # Trigger: The Release PR is merged into 'main' and the build passed.
+  # Trigger: The Release PR is merged into 'main'.
   # Purpose: Creates the official GitHub Release and Git Tag on the production branch.
   # --------------------------------------------------------------------------------------------------------------------
   publish-release:
@@ -36,12 +36,11 @@ jobs:
         run: git fetch --tags origin
 
       # ----------------------------------------------------------------------------------------------------------------
-      # Step: Publish only the release that was built
-      # Purpose: release-please publishes every merged Release PR that is still untagged, but the
-      #          build job above validated only this one. If an earlier Release PR is still
-      #          pending (for example because its build failed), stop rather than publish it
-      #          unchecked and without its plugin files. release-please itself refuses to open a
-      #          new Release PR while one is pending, so this is a safeguard.
+      # Step: Publish only the release that was just merged
+      # Purpose: release-please publishes every merged Release PR that is still untagged. If an
+      #          earlier one is still pending (for example because this workflow failed), stop
+      #          rather than publish both at once. release-please itself refuses to open a new
+      #          Release PR while one is pending, so this is a safeguard.
       # ----------------------------------------------------------------------------------------------------------------
       - name: Check for other pending releases
         env:
@@ -51,7 +50,7 @@ jobs:
           OTHERS=$(gh pr list --state merged --base main --label "autorelease: pending" --json number \
             --jq "[.[].number | select(. != $THIS_PR)] | map(\"#\" + tostring) | join(\", \")")
           if [ -n "$OTHERS" ]; then
-            echo "::error::Other merged Release PRs are still unpublished ($OTHERS). Publish or close them first; this run only validated #$THIS_PR."
+            echo "::error::Other merged Release PRs are still unpublished ($OTHERS). Publish or close them first; this run is only for #$THIS_PR."
             exit 1
           fi
 
