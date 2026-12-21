@@ -99,6 +99,8 @@ git push -u origin preview
 2. Add a rule for `preview`:
     * Require Pull Requests before merging.
     * (Optional) Require status checks to pass.
+    * Because the sync workflow updates `preview` with a standard non-force fast-forward `git push` after an ancestry check, explicitly allow the automation actor (for example, your GitHub Actions app/bot) to bypass this rule for `preview`.
+      * *Why?* Without that bypass/allow-list entry, GitHub will reject the workflow's direct push whenever "Require Pull Requests before merging" is enabled. With the bypass in place, you keep normal branch protections for humans while still allowing the controlled sync job to keep `preview` aligned with `main` when it is legitimately behind.
 3. Add a rule for `main`:
 * **Lock this branch** (read-only) or Restrict pushes to only specific people/bots.
 * Since releases are automated via PRs from `preview`, humans should rarely push directly to `main`.
@@ -130,10 +132,66 @@ npm install --save-dev @commitlint/{config-conventional,cli} husky
 
 ### Step 2: Configure commitlint
 
-Create a `commitlint.config.js` file in the root:
+#### 2a. Create `commitlintrc.json` file in the root:
+
+```json
+{
+  "extends": ["./commitlint.config.mjs"]
+}
+```
+
+#### 2b. Create a `commitlint.config.mjs` file in the root:
 
 ```javascript
-module.exports = { extends: ['@commitlint/config-conventional'] };
+// commitlint.config.mjs
+const CommitsConfiguration = {
+    // ------------------------------------------------------------------
+    // Extends
+    // ------------------------------------------------------------------
+    // Inherit the standard configuration from Conventional Commits.
+    // This provides a baseline set of rules (e.g., subject-case, body-max-line-length)
+    // so we don't have to define everything from scratch.
+    extends: ['@commitlint/config-conventional'],
+
+    // ------------------------------------------------------------------
+    // Rules
+    // ------------------------------------------------------------------
+    // Override or extend specific rules to customize validation logic.
+    rules: {
+        // Rule: 'type-enum'
+        // Purpose: Defines the allowed "types" at the start of a commit message.
+        // Format: <type>(<scope>): <subject>
+        // Example: "feat(auth): add login support"
+        'type-enum': [
+            // Level [0..2]: 0 = Disable, 1 = Warning, 2 = Error
+            2,
+            // Applicability: 'always' enforces the rule, 'never' inverts it.
+            'always',
+            // The array of allowed values for <type>
+            [
+                // --- Standard Conventional Commits Types ---
+                'feat',     // Features: A new feature (triggers MINOR version bump)
+                'fix',      // Bug Fixes: A bug fix (triggers PATCH version bump)
+                'docs',     // Documentation: Documentation only changes
+                'style',    // Styles: Changes that do not affect the meaning of the code (white-space, formatting, etc)
+                'refactor', // Refactor: A code change that neither fixes a bug nor adds a feature
+                'test',     // Tests: Adding missing tests or correcting existing tests
+                'chore',    // Chores: Other changes that don't modify src or test files
+
+                // --- Custom Types ---
+                'config',   // Configuration: Changes to internal configuration files (e.g., .idea, .vsconfig, .editorconfig)
+                'perf',     // Performance: A code change that improves performance
+                'build',    // Build: Changes that affect the build system or external dependencies (npm, webpack, etc.)
+                'ci',       // CI: Changes to our CI configuration files and scripts (GitHub Actions, etc.)
+                'db',       // Database: Database related changes (migrations, schema updates)
+                'init',     // Init: Initial commit or project initialization
+                'revert',   // Revert: Reverts a previous commit
+            ],
+        ],
+    },
+};
+
+export default CommitsConfiguration;
 ```
 
 ### Step 3: Configure Husky Hooks
@@ -207,8 +265,11 @@ Runs on `main`.
 Runs on `main`.
 
 * **Trigger:** Runs after a successful merge to `main`.
-* **Action:** Opens a PR from `main` -> `develop`.
+* **Action 1:** Opens a PR from `main` -> `develop`.
 * **Purpose:** Ensures the `CHANGELOG.md` and `package.json` updates propagate back to the development environment, keeping all branches in sync.
+* **Action 2:** Fast-forwards `preview` to `main` after verifying `preview` is a strict ancestor of `main`.
+* **Purpose:** Prevents false-positive PR review flags. Without this step, feature PRs opened from `develop` into `preview` would appear to modify `CHANGELOG.md` and `package.json` even though the feature code never touched those files — because `preview` was behind `main`'s release commit.
+* **Safety:** Before touching `preview`, the workflow runs `git merge-base --is-ancestor origin/preview origin/main`. If `preview` has diverged or is ahead of `main` (i.e., it contains commits not present in `main`), the push is skipped and the workflow fails visibly so the divergence can be resolved manually. The update itself uses a normal non-force `git push`, so no force-push exemption is needed for routine operation.
 
 ---
 
@@ -229,10 +290,19 @@ We operate on a modified GitFlow optimized for automated releases.
     * The bot publishes a Release (e.g., `1.1.0`) pointing to `main`.
 5. **Sync (03-sync-release.yml):**
     * `main` automatically opens a PR back to `develop` to ensure the changelog and version number are synchronized across the board.
+    * `preview` is fast-forwarded to `main`'s HEAD — but only after confirming `preview` is a strict ancestor of `main`. If `preview` has diverged, the workflow fails and requires manual resolution before the fast-forward can proceed.
 
 ---
 
 ## 6. Troubleshooting
+
+**Q: `sync-release` failed with "'preview' is not a strict ancestor of 'main'".**
+
+* `preview` contains commits that are not in `main` — it has either diverged or moved ahead of `main` outside of the normal release flow.
+* Inspect the divergence: `git log origin/main..origin/preview` will list the extra commits on `preview`.
+* Common causes: a direct push to `preview`, a manually merged PR that bypassed the release flow, or a reverted release commit.
+* Resolve by either cherry-picking the extra commits into a proper feature PR, or (as an exceptional manual recovery path) resetting `preview` to `main` if the commits are no longer needed: `git push origin origin/main:refs/heads/preview --force-with-lease`.
+* Once `preview` is back in line with `main`, do not use **Actions → sync-release → Run workflow** as a retry path. Instead, let `03-sync-release.yml` run again from the normal release flow on the next merged release PR into `main`, or trigger the equivalent sync steps manually if you need the branches aligned immediately.
 
 **Q: The "Build Release" PR isn't appearing.**
 
