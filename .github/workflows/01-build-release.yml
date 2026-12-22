@@ -78,6 +78,23 @@ jobs:
           skip-github-release: true
 
       # ----------------------------------------------------------------------------------------------------------------
+      # Step: Check the Release Branch
+      # Purpose: The steps in this job find the Release PR by a branch name built from the repository name, while
+      #          release-please builds it from the package name. If they differ, the later steps find no PR and
+      #          the release silently stays on 'preview'.
+      # ----------------------------------------------------------------------------------------------------------------
+      - name: Check the Release Branch
+        if: steps.build-release.outputs.prs_created == 'true'
+        env:
+          PR: ${{ steps.build-release.outputs.pr }}
+        run: |
+          ACTUAL=$(jq -r .headBranchName <<< "$PR")
+          if [ "$ACTUAL" != "$RELEASE_BRANCH" ]; then
+            echo "::error::release-please used the branch '$ACTUAL', but this workflow expects '$RELEASE_BRANCH'. Make the 'name' in package.json match the repository name, then close the Release PR on the old branch."
+            exit 1
+          fi
+
+      # ----------------------------------------------------------------------------------------------------------------
       # Step: Remove duplicate changelog entries
       # Purpose: Feature PRs are merged with merge commits whose body repeats the PR title, and
       #          release-please reads that as a second commit, so each PR would be listed twice.
