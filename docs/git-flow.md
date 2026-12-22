@@ -138,7 +138,7 @@ Except for `ci.yml`, these files are short. They say when to run, and call a sha
 uses: <owner>/git-flow/.github/workflows/shared-build-release.yml@4.0.0
 ```
 
-* **To update:** change the release number in every file, in one PR into `preview`.
+* **To update:** change the release number in every file, in one PR into `preview`. Dependabot doesn't do this, because it can't read the private template.
 * **To roll back:** change it back.
 * **To add your own jobs:** put them in the short file, and use `needs` to run them before or after the shared job.
 * **To stop using one:** delete its file.

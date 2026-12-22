@@ -16,6 +16,9 @@ updates:
 
   - package-ecosystem: "github-actions"
     directory: "/"
+    # Dependabot can't read the private git-flow repository, and would fail the whole run.
+    ignore:
+      - dependency-name: "travish/git-flow*"
     target-branch: "preview"
     schedule:
       interval: "weekly"

@@ -31,7 +31,7 @@ test("init-project rewrites every reference to the template", () => {
 	assert.equal(readFileSync(join(dir, "CHANGELOG.md"), "utf8"), "# Changelog\n");
 	assert.ok(!existsSync(join(dir, "tools")) && !existsSync(join(dir, "scripts/init-project.mjs")));
 	for (const f of readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()))
-		assert.ok(!readFileSync(join(f.parentPath, f.name), "utf8").replace(/uses: travish\/git-flow\/.*/g, "").includes("travish/git-flow"), f.name);
+		assert.ok(!readFileSync(join(f.parentPath, f.name), "utf8").replace(/uses: travish\/git-flow\/.*|dependency-name: "travish\/git-flow\*"/g, "").includes("travish/git-flow"), f.name);
 });
 
 test("new projects call the shared workflows at the template's version", () => {
