@@ -30,8 +30,12 @@ export function planUpdate({ project, template, version, add = [] }) {
 		const gone = sharedCalls(text).filter((name) => !(name in template));
 		const result = setVersion(text, version);
 		result.from.forEach((v) => from.add(v));
-		if (gone.length > 0) removed.push(file);
-		else if (result.text !== text) moved[file] = result.text;
+		if (gone.length > 0) {
+			// Every job either calls a workflow or has a runner, so more of those means the file does something else too.
+			if (text.match(/^\s*(- )?(uses|runs-on):/gm).length > gone.length)
+				throw new Error(`git-flow ${version} doesn't have ${gone.join(", ")}, which '${file}' calls. The file does other things too, so change it by hand first.`);
+			removed.push(file);
+		} else if (result.text !== text) moved[file] = result.text;
 	}
 
 	// Compared by what they call, because a project may have renamed its files.

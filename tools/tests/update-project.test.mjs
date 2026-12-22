@@ -52,4 +52,9 @@ test("update-project: a rollback removes workflows the older release doesn't hav
 	assert.deepEqual(plan.removed, ["05-clean.yml"]);
 	assert.deepEqual(plan.moved, { "01-build.yml": remote("build", "4.0.0") });
 	assert.deepEqual(plan.missing, []);
+
+	for (const extra of ["    runs-on: ubuntu-latest\n", `    ${remote("build", "4.1.0")}`]) {
+		const mixed = { "05-clean.yml": `    ${remote("clean", "4.1.0")}${extra}` };
+		assert.throws(() => planUpdate({ project: mixed, template: older, version: "4.0.0" }), /change it by hand/);
+	}
 });
