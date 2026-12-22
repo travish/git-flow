@@ -74,6 +74,20 @@ gh secret set RELEASE_PLEASE_TOKEN
 gh secret set CLAUDE_CODE_OAUTH_TOKEN
 ```
 
+### Ollama key (optional)
+
+`ollama-review.yml` runs only when you ask for it, so skip this if you don't use Ollama Cloud. Create a key in your Ollama account settings and save it:
+
+```bash
+gh secret set OLLAMA_API_KEY
+```
+
+Reviews use `glm-5.4`. To use another [cloud model](https://ollama.com/search?c=cloud) that supports tools:
+
+```bash
+gh variable set OLLAMA_REVIEW_MODEL --body "<model>"
+```
+
 ### Repository settings
 
 `node scripts/setup-repo.mjs` applies these. Add `--dry-run` to see the changes first. It is safe to run again.
@@ -114,7 +128,7 @@ Administrators can bypass `preview` because workflow 03 pushes to it directly wi
 
 ## 3. Workflows
 
-The pipeline is controlled by four numbered workflow files in `.github/workflows/`. A fifth reviews pull requests.
+The pipeline is controlled by four numbered workflow files in `.github/workflows/`. Two more review pull requests.
 
 ### `01-build-release.yml` (The Brain)
 
@@ -156,6 +170,13 @@ Runs on `main`.
 * **Action:** Claude reviews the change and keeps one summary comment on the PR up to date. It can read the code and comment, but can't change anything.
 * **Skips:** Drafts, forks, Dependabot PRs (they don't receive repository secrets) and release PRs.
 * **Note:** Findings don't fail the check, so read the comment before merging.
+
+### `ollama-review.yml` (The Second Opinion)
+
+* **Trigger:** You add the `ollama-review` label to a PR into `preview`.
+* **Action:** An Ollama Cloud model reviews the change and posts a PR review. The label is then removed, so add it again for another review.
+* **Limits:** The model can only read files. Forks are skipped.
+* **Note:** The code is sent to Ollama, and each review uses your Ollama credits.
 
 ---
 
