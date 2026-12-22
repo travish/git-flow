@@ -1,5 +1,24 @@
 # Changelog
 
+## [4.0.0](https://github.com/travish/git-flow/compare/3.3.0...4.0.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* Projects call the shared workflows instead of keeping copies, and the title check is now named "pr-title / pr-title".
+* Projects call the shared workflows instead of keeping copies, and the title check is now named "pr-title / pr-title".
+
+### Features
+
+* share workflows with projects at a pinned release ([2177c5f](https://github.com/travish/git-flow/commit/2177c5f29a1b4e9c6e3f95c1b73defd5160cb3c1))
+* share workflows with projects at a pinned release ([#145](https://github.com/travish/git-flow/issues/145)) ([84cafef](https://github.com/travish/git-flow/commit/84cafef2b456f9e8599f1dca4dd3bc78afd97091))
+
+
+### Bug Fixes
+
+* don't read git-flow with the project's release token ([8398522](https://github.com/travish/git-flow/commit/83985229aea02cc7ffffecbd49aeb1e6cfc6c5c5))
+* keep dependabot from failing on the private template ([44900ce](https://github.com/travish/git-flow/commit/44900cea114127c1939948a1ecb00cf06e45a4fb))
+
 ## [3.3.0](https://github.com/travish/git-flow/compare/3.2.0...3.3.0) (2026-12-22)
 
 
