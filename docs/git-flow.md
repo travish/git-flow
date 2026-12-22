@@ -63,6 +63,17 @@ The default `GITHUB_TOKEN` can't trigger other workflows, so the pipeline needs 
 gh secret set RELEASE_PLEASE_TOKEN
 ```
 
+### Review token
+
+`claude-code-review.yml` needs a token from your Claude subscription. Without it, the review check fails on every PR into `preview`.
+
+1. Run `claude setup-token` and copy the token it prints.
+2. Save it as a repository secret. The command asks for the value:
+
+```bash
+gh secret set CLAUDE_CODE_OAUTH_TOKEN
+```
+
 ### Repository settings
 
 `node scripts/setup-repo.mjs` applies these. Add `--dry-run` to see the changes first. It is safe to run again.
@@ -95,7 +106,7 @@ gh secret set RELEASE_PLEASE_TOKEN
 
 ## 3. Workflows
 
-The pipeline is controlled by four workflow files in `.github/workflows/`.
+The pipeline is controlled by four numbered workflow files in `.github/workflows/`. A fifth reviews pull requests.
 
 ### `01-build-release.yml` (The Brain)
 
@@ -130,6 +141,13 @@ Runs on `main`.
 * **Action:** Changes the PR's base branch to `preview`.
 * **Purpose:** Sends dependency updates through the normal release flow. `target-branch` in `dependabot.yml` covers version updates only; GitHub always opens security updates against the default branch.
 * **Note:** Dependabot still prepares security updates from `main`. If `preview` has changed the same dependencies since the last release, the PR can conflict or already be fixed there. A security alert stays open until the fix reaches `main`.
+
+### `claude-code-review.yml` (The Reviewer)
+
+* **Trigger:** A PR into `preview` is opened, updated or marked ready for review.
+* **Action:** Claude reviews the change and keeps one summary comment on the PR up to date. It can read the code and comment, but can't change anything.
+* **Skips:** Drafts, forks, Dependabot PRs (they don't receive repository secrets) and release PRs.
+* **Note:** Findings don't fail the check, so read the comment before merging.
 
 ---
 
