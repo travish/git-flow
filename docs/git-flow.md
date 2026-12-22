@@ -128,13 +128,14 @@ Administrators can bypass `preview` because workflow 03 pushes to it directly wi
 
 ## 3. Workflows
 
-The pipeline is controlled by four numbered workflow files in `.github/workflows/`. Two more review pull requests.
+The pipeline is controlled by four numbered workflow files in `.github/workflows/`. The others check and review pull requests, and watch the release token.
 
 ### `01-build-release.yml` (The Brain)
 
 Runs on `preview`. This is where the logic lives.
 
 * **Job 1 (`build-release`):** Uses `release-please` to scan history and draft the Release PR.
+* **Step: Check:** Fails if `release-please` used a different branch name than the workflow expects, which happens when the package name and repository name differ.
 * **Step: Clean-up:** Removes changelog lines that point at merge commits, so each change is listed once.
 * **Step: Retargeting:** Edits the Pull Request to target `main` instead of `preview`. On the next run it is pointed back at `preview` first, so `release-please` can find and update it.
 * **Result:** A pending PR titled `chore(main): production release 1.x.x` that is ready to merge into Production.
@@ -151,7 +152,7 @@ Runs on `main`.
 Runs on `main`.
 
 * **Trigger:** Runs after a successful merge to `main`.
-* **Action 1:** Opens a PR from `main` -> `develop`.
+* **Action 1:** Opens a PR from `main` -> `develop`, unless one is open or `develop` is up to date. The workflow fails if the PR can't be created.
 * **Purpose:** Ensures the `CHANGELOG.md` and `package.json` updates propagate back to the development environment, keeping all branches in sync.
 * **Action 2:** Fast-forwards `preview` to `main` after verifying `preview` is a strict ancestor of `main`.
 * **Purpose:** Prevents false-positive PR review flags. Without this step, feature PRs opened from `develop` into `preview` would appear to modify `CHANGELOG.md` and `package.json` even though the feature code never touched those files — because `preview` was behind `main`'s release commit.
@@ -163,6 +164,23 @@ Runs on `main`.
 * **Action:** Changes the PR's base branch to `preview`.
 * **Purpose:** Sends dependency updates through the normal release flow. `target-branch` in `dependabot.yml` covers version updates only; GitHub always opens security updates against the default branch.
 * **Note:** Dependabot still prepares security updates from `main`. If `preview` has changed the same dependencies since the last release, the PR can conflict or already be fixed there. A security alert stays open until the fix reaches `main`.
+
+### `ci.yml` (The Gate)
+
+* **Trigger:** Any PR is opened or updated.
+* **Job 1 (`checks`):** Runs the `lint`, `typecheck`, `test` and `build` scripts from `package.json`, and skips any that don't exist.
+* **Job 2 (`workflows`):** Checks the workflow files, and the shell code inside them, with `actionlint`.
+
+### `pr-title.yml` (The Editor)
+
+* **Trigger:** A PR into `preview` is opened, updated or renamed.
+* **Action:** Checks the PR title against the commit message rules, because the title ends up in the merge commit.
+* **Skips:** Dependabot and release PRs, whose titles are generated.
+
+### `check-release-token.yml` (The Watchman)
+
+* **Trigger:** Every Monday, or run by hand.
+* **Action:** Fails if `RELEASE_PLEASE_TOKEN` is missing, rejected, unable to push, or within 21 days of expiring. GitHub emails you when a scheduled run fails, depending on your notification settings.
 
 ### `claude-code-review.yml` (The Reviewer)
 
