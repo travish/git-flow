@@ -11,7 +11,6 @@
 ### Features
 
 * share workflows with projects at a pinned release ([2177c5f](https://github.com/travish/git-flow/commit/2177c5f29a1b4e9c6e3f95c1b73defd5160cb3c1))
-* share workflows with projects at a pinned release ([#145](https://github.com/travish/git-flow/issues/145)) ([84cafef](https://github.com/travish/git-flow/commit/84cafef2b456f9e8599f1dca4dd3bc78afd97091))
 
 
 ### Bug Fixes
