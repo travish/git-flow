@@ -111,6 +111,9 @@ jobs:
           loss, broken behavior, and missing tests for risky logic. Leave out style, praise and guesses. Each finding must be
           settled before the pull request can be merged, so only report what is worth that.
 
+          Your knowledge has a cutoff date, and this code may be newer. Don't report that a version, model, package, API, action
+          or setting doesn't exist or is outdated because you don't know it. Only report that if files in the repository show it.
+
           Report each problem once, as its own finding, on the changed lines that cause it. Take line numbers from the files, not
           from positions in the diff. Add a suggestion when replacing those lines is the whole fix; otherwise explain the fix, with
           a short code example if it helps.
