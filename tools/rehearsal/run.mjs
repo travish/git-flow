@@ -8,7 +8,6 @@
 //
 // Usage: node tools/rehearsal/run.mjs [--ref <release or commit>] [--repo owner/name-sandbox]
 
-import { spawnSync } from "node:child_process";
 import { appendFileSync, cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { gh, parseRepo, rest } from "../../scripts/lib/github.mjs";
 import { hasSharedWorkflows, pinWorkflows } from "../../scripts/init-project.mjs";
+import { git } from "../lib/git.mjs";
 import { assertSandbox, nextMinor, noteProblems } from "./checks.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -49,12 +49,6 @@ async function waitFor(what, read, limit = 5 * MINUTE) {
 		check(Date.now() < end, `Timed out waiting for ${what}.`);
 		await sleep(5000);
 	}
-}
-
-function git(cwd, ...args) {
-	const result = spawnSync("git", args, { cwd, encoding: "utf8" });
-	check(result.status === 0, `git ${args[0]} failed: ${result.stderr || result.error?.message}`);
-	return result.stdout.trim();
 }
 
 /** The commit of this checkout. Uncommitted workflow changes would be left out, so they are refused. */

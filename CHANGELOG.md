@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.1](https://github.com/travish/git-flow/compare/4.0.0...4.0.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* allow updating to a version again after a rollback ([78990c2](https://github.com/travish/git-flow/commit/78990c2df728760e535681a7b529046a22863ff7))
+
 ## [4.0.0](https://github.com/travish/git-flow/compare/3.3.0...4.0.0) (2026-12-22)
 
 

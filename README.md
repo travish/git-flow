@@ -59,7 +59,15 @@ Projects don't copy the workflow logic. Their files call `.github/workflows/shar
 
 - **A change reaches projects only through a release.** Use `feat:` or `fix:` for it, not `ci:`, which doesn't create one. Use `feat!:` if projects must change something, such as a check name, a secret or a permission.
 - **This repository must stay available to them.** Under Settings → Actions → General → Access, it is accessible from repositories owned by the same user. Renaming or deleting it stops releases everywhere.
-- **Released tags must not move.** Publish a new release instead.
+- **Released tags can't be moved or deleted.** A ruleset blocks it. Publish a new release instead.
+
+To move a project to the latest release, open a pull request there with:
+
+```bash
+node tools/update-project/run.mjs --repo <owner>/<name>
+```
+
+Add `--to <release>` for another version, or to roll back.
 
 Rehearse a whole release in the private `git-flow-sandbox` repository before you release a change. Commit and push it first:
 
