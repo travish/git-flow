@@ -116,9 +116,11 @@ for (const label of existing.filter((e) => removeWhenUnused.includes(e.name))) {
 	else change(`delete unused label '${label.name}'`, () => rest("DELETE", `${api}/labels/${encodeURIComponent(label.name)}`));
 }
 
-// The release token. Only its name can be read, never its value.
-const secret = orNull(() => rest("GET", `${api}/actions/secrets/RELEASE_PLEASE_TOKEN`));
-if (!secret) console.log(`\nStill needed: gh secret set RELEASE_PLEASE_TOKEN --repo ${owner}/${name}`);
+// The release and review tokens. Only their names can be read, never their values.
+for (const token of ["RELEASE_PLEASE_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"]) {
+	const secret = orNull(() => rest("GET", `${api}/actions/secrets/${token}`));
+	if (!secret) console.log(`\nStill needed: gh secret set ${token} --repo ${owner}/${name}`);
+}
 
 if (changes === 0) console.log("Nothing to change.");
 if (failures > 0) process.exit(1);

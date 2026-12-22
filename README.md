@@ -32,6 +32,12 @@ You need [Node.js](https://nodejs.org/) 22.12 or later and the [GitHub CLI](http
    gh secret set RELEASE_PLEASE_TOKEN
    ```
 
+   Add the [review token](docs/git-flow.md#review-token) too, or delete `.github/workflows/claude-code-review.yml` if you don't want Claude to review pull requests.
+
+   ```bash
+   gh secret set CLAUDE_CODE_OAUTH_TOKEN
+   ```
+
 4. Apply the GitHub settings, which templates don't copy.
 
    ```bash
