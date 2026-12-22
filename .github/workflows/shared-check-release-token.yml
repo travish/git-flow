@@ -1,0 +1,71 @@
+# shared-check-release-token.yml
+# ----------------------------------------------------------------------------------------------------------------------
+# The logic behind check-release-token.yml. Projects call this file at a released version of git-flow.
+# ----------------------------------------------------------------------------------------------------------------------
+name: shared-check-release-token
+
+on:
+  workflow_call:
+    secrets:
+      RELEASE_PLEASE_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  # --------------------------------------------------------------------------------------------------------------------
+  # Job: check-release-token
+  # Purpose: Finds a missing, expired or soon-to-expire RELEASE_PLEASE_TOKEN before a release does.
+  # Limits:  Changes nothing, so it can't prove that the token may create pull requests, only that it can read them.
+  # --------------------------------------------------------------------------------------------------------------------
+  check-release-token:
+    # Dependabot runs and forks don't receive repository secrets.
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+      WARN_DAYS: 21
+    steps:
+      - name: Check that the token is valid
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The RELEASE_PLEASE_TOKEN secret is missing. See 'Release token' in docs/git-flow.md."
+            exit 1
+          fi
+          if ! headers=$(gh api --include --silent "repos/$GITHUB_REPOSITORY"); then
+            echo "::error::GitHub rejected RELEASE_PLEASE_TOKEN. It has probably expired or lost access to this repository. Create a new one and save it with: gh secret set RELEASE_PLEASE_TOKEN"
+            exit 1
+          fi
+
+          # GitHub sends this header only for tokens that expire.
+          expires=$(printf '%s\n' "$headers" | tr -d '\r' | sed -n 's/^github-authentication-token-expiration: //Ip')
+          if [ -z "$expires" ]; then
+            echo "The token is valid and has no expiry date."
+            exit 0
+          fi
+          days=$(( ($(date -d "$expires" +%s) - $(date +%s)) / 86400 ))
+          echo "The token is valid for another $days days."
+          if [ "$days" -lt "$WARN_DAYS" ]; then
+            echo "::error::RELEASE_PLEASE_TOKEN expires in $days days. Create a new one and save it with: gh secret set RELEASE_PLEASE_TOKEN"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+
+      - name: Check that the token can do its job
+        run: |
+          # GitHub refuses even a dry run to a token that may not push.
+          if ! git push --dry-run origin HEAD:refs/heads/check-release-token; then
+            echo "::error::RELEASE_PLEASE_TOKEN can't push. It needs 'Contents: Read and write'."
+            exit 1
+          fi
+          if ! gh pr list --limit 1 > /dev/null; then
+            echo "::error::RELEASE_PLEASE_TOKEN can't read pull requests. It needs 'Pull requests: Read and write'."
+            exit 1
+          fi

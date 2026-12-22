@@ -109,7 +109,7 @@ Each long-lived branch has its own ruleset. All three block deletion and force p
 | `preview` | Yes | Administrators |
 | `develop` | No | Nobody |
 
-`preview` also requires the `checks`, `workflows` and `pr-title` checks to pass. `main` doesn't, because GitHub can hold checks on the release PR for approval. Add `ci.yml` and `pr-title.yml` to an older project before you apply these rulesets to it, or its PRs into `preview` can't be merged.
+`preview` also requires the `checks`, `workflows` and `pr-title / pr-title` checks to pass. `main` doesn't, because GitHub can hold checks on the release PR for approval. Add `ci.yml` and `pr-title.yml` to an older project before you apply these rulesets to it, or its PRs into `preview` can't be merged.
 
 Administrators can bypass `preview` because workflow 03 pushes to it directly with your `RELEASE_PLEASE_TOKEN`. Without the bypass, that push fails after every release.
 
@@ -131,6 +131,17 @@ Administrators can bypass `preview` because workflow 03 pushes to it directly wi
 ## 3. Workflows
 
 The pipeline is controlled by four numbered workflow files in `.github/workflows/`. The others check and review pull requests, and watch the release token.
+
+Except for `ci.yml`, these files are short. They say when to run, and call a shared workflow in the git-flow template that holds the steps, at a fixed release:
+
+```yaml
+uses: <owner>/git-flow/.github/workflows/shared-build-release.yml@4.0.0
+```
+
+* **To update:** change the release number in every file, in one PR into `preview`. Dependabot doesn't do this, because it can't read the private template.
+* **To roll back:** change it back.
+* **To add your own jobs:** put them in the short file, and use `needs` to run them before or after the shared job.
+* **To stop using one:** delete its file.
 
 ### `01-build-release.yml` (The Brain)
 

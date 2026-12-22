@@ -1,10 +1,12 @@
-// Rehearses a whole release in a sandbox repository, using the workflows in this checkout:
+// Rehearses a whole release in a sandbox repository, using the workflows of a pushed commit:
 // feature PR -> preview -> release PR -> main -> tag and release -> sync PR -> develop.
 //
 // It pushes branches, merges pull requests and publishes a release there, so it only accepts
 // repositories whose name ends in '-sandbox'.
 //
-// Usage: node tools/rehearsal/run.mjs [--repo owner/name-sandbox]
+// The sandbox calls the shared workflows at that commit, so commit and push before you run this.
+//
+// Usage: node tools/rehearsal/run.mjs [--ref <release or commit>] [--repo owner/name-sandbox]
 
 import { spawnSync } from "node:child_process";
 import { appendFileSync, cpSync, mkdtempSync, rmSync } from "node:fs";
@@ -13,13 +15,16 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { gh, parseRepo, rest } from "../../scripts/lib/github.mjs";
+import { hasSharedWorkflows, pinWorkflows } from "../../scripts/init-project.mjs";
 import { assertSandbox, nextMinor, noteProblems } from "./checks.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-const UNDER_TEST = [".github/workflows", ".github/scripts", "commitlint.config.mjs", "release-please-config.json"];
+const UNDER_TEST = [".github/workflows", "commitlint.config.mjs", "release-please-config.json"];
 const MINUTE = 60_000;
 
-const { values } = parseArgs({ options: { repo: { type: "string", default: "travish/git-flow-sandbox" } } });
+const { values } = parseArgs({
+	options: { ref: { type: "string" }, repo: { type: "string", default: "travish/git-flow-sandbox" } },
+});
 const repo = parseRepo(values.repo);
 const slug = `${repo.owner}/${repo.name}`;
 const api = `repos/${slug}`;
@@ -50,6 +55,12 @@ function git(cwd, ...args) {
 	const result = spawnSync("git", args, { cwd, encoding: "utf8" });
 	check(result.status === 0, `git ${args[0]} failed: ${result.stderr || result.error?.message}`);
 	return result.stdout.trim();
+}
+
+/** The commit of this checkout. Uncommitted workflow changes would be left out, so they are refused. */
+function headCommit() {
+	check(!git(ROOT, "status", "--porcelain", "--", ...UNDER_TEST, ".github/scripts"), "Commit your workflow changes first.");
+	return git(ROOT, "rev-parse", "HEAD");
 }
 
 const sha = (branch) => rest("GET", `${api}/git/ref/heads/${branch}`).object.sha;
@@ -87,10 +98,12 @@ async function rehearse() {
 		if (error.status !== 404) throw error;
 		throw new Error(`RELEASE_PLEASE_TOKEN is missing. Run: gh secret set RELEASE_PLEASE_TOKEN --repo ${slug}`);
 	}
+	const ref = values.ref ?? headCommit();
+	check(hasSharedWorkflows(ref), `'${ref}' isn't on GitHub, or has no shared workflows. Push it first.`);
 	const leftover = rest("GET", `${api}/pulls?state=open`).map((pr) => `#${pr.number}`);
 	check(leftover.length === 0, `Merge or close the open pull requests in ${slug} first: ${leftover.join(", ")}`);
 	const version = nextMinor(JSON.parse(file("package.json", "main")).version);
-	log(`rehearsing ${version} in ${slug}`);
+	log(`rehearsing ${version} in ${slug} with git-flow ${ref}`);
 
 	// 1. A feature, together with the workflows under test, goes into `preview`.
 	const branch = `feat/rehearsal-${id}`;
@@ -102,6 +115,7 @@ async function rehearse() {
 			rmSync(join(dir, path), { recursive: true, force: true });
 			cpSync(join(ROOT, path), join(dir, path), { recursive: true });
 		}
+		pinWorkflows(dir, ref);
 		appendFileSync(join(dir, "rehearsals.md"), `- ${id}\n`);
 		git(dir, "add", "--all");
 		git(dir, "commit", "--quiet", "--message", `feat: ${summary}`);
