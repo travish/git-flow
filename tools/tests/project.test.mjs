@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { initProject } from "../../scripts/init-project.mjs";
 import { parseRemote } from "../../scripts/lib/github.mjs";
 import { planLabels, readLabels } from "../../scripts/lib/labels.mjs";
+import { planRulesets, readRulesets } from "../../scripts/lib/rulesets.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const copies = [];
@@ -71,4 +72,26 @@ test("remote URLs are parsed", () => {
 	for (const url of ["https://github.com/a/b.md.git\n", "git@github.com:a/b.md.git", "https://github.com/a/b.md"])
 		assert.deepEqual(parseRemote(url), { owner: "a", name: "b.md" });
 	assert.equal(parseRemote("https://example.com/a/b"), null);
+});
+
+test("rulesets: plans only real differences and ignores settings GitHub adds", () => {
+	const wanted = readRulesets(new URL("../../.github/rulesets.json", import.meta.url));
+	assert.deepEqual(
+		wanted.map((r) => r.name),
+		["main", "preview", "develop"],
+	);
+	assert.equal(planRulesets([], wanted).create.length, 3);
+
+	const live = structuredClone(wanted).map((r, i) => ({ ...r, id: i + 1, source: "owner/name" }));
+	live[0].rules.reverse();
+	live[0].rules[0].parameters.required_reviewers = [];
+	assert.deepEqual(planRulesets(live, wanted), { create: [], update: [] });
+
+	live[0].rules.push({ type: "copilot_code_review" });
+	live[1].bypass_actors = [];
+	live[2].enforcement = "disabled";
+	assert.deepEqual(
+		planRulesets(live, wanted).update.map((u) => u.id),
+		[1, 2, 3],
+	);
 });

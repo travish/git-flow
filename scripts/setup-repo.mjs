@@ -1,5 +1,5 @@
 // Applies the GitHub settings that a template repository does not copy: branches, merge
-// settings, workflow permissions, branch protection, and labels. Safe to run again.
+// settings, workflow permissions, branch rulesets, and labels. Safe to run again.
 //
 // Usage: node scripts/setup-repo.mjs [--dry-run] [--repo owner/name]
 
@@ -7,8 +7,10 @@ import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { currentRepo, parseRepo, rest, restAll } from "./lib/github.mjs";
 import { planLabels, readLabels } from "./lib/labels.mjs";
+import { planRulesets, readRulesets } from "./lib/rulesets.mjs";
 
 const LABELS_FILE = fileURLToPath(new URL("../.github/labels.json", import.meta.url));
+const RULESETS_FILE = fileURLToPath(new URL("../.github/rulesets.json", import.meta.url));
 
 const SETTINGS = {
 	allow_merge_commit: true,
@@ -19,17 +21,6 @@ const SETTINGS = {
 	merge_commit_message: "PR_BODY",
 	// `preview` is the head branch of some PRs into `main`, so GitHub must not delete it.
 	delete_branch_on_merge: false,
-};
-
-// `preview` is not protected, because workflow 03 pushes to it directly.
-const PROTECTED = ["main", "develop"];
-const PROTECTION = {
-	required_status_checks: null,
-	enforce_admins: false,
-	required_pull_request_reviews: { required_approving_review_count: 0 },
-	restrictions: null,
-	allow_force_pushes: false,
-	allow_deletions: false,
 };
 
 const { values } = parseArgs({ options: { "dry-run": { type: "boolean", default: false }, repo: { type: "string" } } });
@@ -90,12 +81,15 @@ if (!permissions.can_approve_pull_request_reviews)
 		rest("PUT", `${api}/actions/permissions/workflow`, { ...permissions, can_approve_pull_request_reviews: true }),
 	);
 
-// Branch protection. Existing rules are left as they are.
-for (const branch of PROTECTED) {
-	const isProtected = branches.has(branch) && rest("GET", `${api}/branches/${branch}`).protected;
-	if (!isProtected)
-		change(`require pull requests on '${branch}'`, () => rest("PUT", `${api}/branches/${branch}/protection`, PROTECTION));
-}
+// Branch rules. Rulesets with other names are left as they are.
+const currentRulesets = restAll(`${api}/rulesets?includes_parents=false&per_page=100`).map(({ id }) =>
+	rest("GET", `${api}/rulesets/${id}`),
+);
+const rulesets = planRulesets(currentRulesets, readRulesets(RULESETS_FILE));
+for (const ruleset of rulesets.create)
+	change(`create ruleset '${ruleset.name}'`, () => rest("POST", `${api}/rulesets`, ruleset));
+for (const { id, to } of rulesets.update)
+	change(`update ruleset '${to.name}'`, () => rest("PUT", `${api}/rulesets/${id}`, to));
 
 // Labels
 const { wanted, removeWhenUnused } = readLabels(LABELS_FILE);

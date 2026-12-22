@@ -84,10 +84,18 @@ gh secret set CLAUDE_CODE_OAUTH_TOKEN
 | Merge commits only, using the PR title and description | Puts the generated changelog in the merge commit. |
 | Head branches are not deleted automatically | `preview` is the head branch of some PRs into `main` and must survive the merge. |
 | GitHub Actions may create pull requests | Workflow 03 opens the sync PR. |
-| `main` and `develop` require pull requests | Administrators can still bypass this. An existing rule is left alone. |
+| Rulesets match `.github/rulesets.json` | Protects the three branches, as described below. Rulesets with other names are left alone. |
 | Labels match `.github/labels.json` | Keeps issues the same across projects. GitHub's default type labels are deleted only if nothing uses them. |
 
-`preview` is not protected, because workflow 03 pushes to it directly. If you protect it, allow the token's owner to bypass the rule.
+Each long-lived branch has its own ruleset. All three block deletion and force pushes, and accept changes only through pull requests merged with a merge commit. No approval is required.
+
+| Ruleset | Review threads must be resolved | Who can bypass it |
+|---|---|---|
+| `main` | Yes | Nobody |
+| `preview` | Yes | Administrators |
+| `develop` | No | Nobody |
+
+Administrators can bypass `preview` because workflow 03 pushes to it directly with your `RELEASE_PLEASE_TOKEN`. Without the bypass, that push fails after every release.
 
 ### Local setup
 
