@@ -2,7 +2,7 @@
 //
 // Usage: node review.mjs prepare             writes .review/ and the prompt and schema outputs
 //        node review.mjs post <result.json>  posts the findings
-// Both need GH_TOKEN, GITHUB_REPOSITORY, PR, BASE, REVIEWER ("Claude Code" or "Ollama") and a checkout of the PR's
+// Both need GH_TOKEN, GITHUB_REPOSITORY, PR, BASE, REVIEWER (such as "Ollama") and a checkout of the PR's
 // head with its history. The reviewing model never gets a token: it reads .review/ and answers in the schema.
 
 import { execFileSync } from "node:child_process";
@@ -26,7 +26,7 @@ export const SCHEMA = {
 					path: { type: "string", description: "File path from the repository root" },
 					start_line: { type: "integer", description: "First line, when the finding covers several" },
 					line: { type: "integer", description: "Line in the new version of the file, or the last of several" },
-					severity: { enum: LEVELS },
+					severity: { type: "string", enum: LEVELS },
 					title: { type: "string", description: "The problem in under 80 characters" },
 					body: { type: "string", description: "What goes wrong and when, and how to fix it" },
 					suggestion: {
