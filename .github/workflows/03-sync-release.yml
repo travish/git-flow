@@ -42,24 +42,32 @@ jobs:
       # Step: Create Sync PR (Main -> Dev)
       # Purpose: Automates the "back-merge" strategy.
       #   1. Uses the GitHub CLI (gh) to create a PR from 'main' to 'develop'.
-      #   2. If a PR already exists or there are no differences, the command
-      #      might fail, so '|| true' is used to suppress errors and continue.
+      #   2. Does nothing if that PR is already open or 'develop' is up to
+      #      date. Any other problem fails the job.
       # ----------------------------------------------------------------------------------------------------------------
       - name: Create Sync PR (Main -> Dev)
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
         run: |
-          # Attempt to create a Pull Request merging 'main' into 'develop'.
-          # If a PR already exists for these branches, the command will fail,
-          # so we append '|| true' to prevent the workflow from failing.
+          git fetch origin main develop
+          if git merge-base --is-ancestor origin/main origin/develop; then
+            echo "'develop' already contains 'main'. Nothing to do."
+            exit 0
+          fi
+
+          PR_NUMBER=$(gh pr list --head main --base develop --state open --json number,isCrossRepository --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')
+          if [ -n "$PR_NUMBER" ]; then
+            echo "Sync PR #$PR_NUMBER is already open."
+            exit 0
+          fi
+
           gh pr create \
             --base develop \
             --head main \
             --title "chore: sync branch ${{ github.ref_name }} to develop" \
             --body "🤖 **Automated Sync** A new release was deployed to 'main'. \
             This PR backfills the version bump and changelog to 'develop'. \
-            If there are conflicts, please resolve them manually." \
-            || echo "PR likely already exists or no changes detected. Skipping."
+            If there are conflicts, please resolve them manually."
 
       # ----------------------------------------------------------------------------------------------------------------
       # Step: Fast-Forward Preview to Main
@@ -82,6 +90,8 @@ jobs:
       # Standard branch protections still apply.
       # ----------------------------------------------------------------------------------------------------------------
       - name: Fast-Forward Preview to Main
+        # Still runs when the sync PR couldn't be created, because the two don't depend on each other.
+        if: ${{ !cancelled() }}
         run: |
           git fetch origin main
           git fetch origin preview

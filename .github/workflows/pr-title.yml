@@ -1,0 +1,47 @@
+# pr-title.yml
+# ----------------------------------------------------------------------------------------------------------------------
+name: pr-title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    branches:
+      - preview
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # --------------------------------------------------------------------------------------------------------------------
+  # Job: pr-title
+  # Purpose: Holds PR titles to the same rules as commit messages. The title goes into the merge commit, where
+  #          release-please reads it, and the local commit hook never sees it.
+  # Skips:   Dependabot and release PRs, whose titles are generated.
+  # --------------------------------------------------------------------------------------------------------------------
+  pr-title:
+    if: >-
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      !startsWith(github.head_ref, 'release-please--')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Check the title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! printf '%s\n' "$TITLE" | npx --no-install commitlint; then
+            echo "::error::Rename this pull request to 'type(scope): summary', for example 'fix(api): handle empty replies'. commitlint.config.mjs lists the types."
+            exit 1
+          fi
