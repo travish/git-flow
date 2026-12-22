@@ -178,6 +178,13 @@ Runs on `main`.
 * **Purpose:** Sends dependency updates through the normal release flow. `target-branch` in `dependabot.yml` covers version updates only; GitHub always opens security updates against the default branch.
 * **Note:** Dependabot still prepares security updates from `main`. If `preview` has changed the same dependencies since the last release, the PR can conflict or already be fixed there. A security alert stays open until the fix reaches `main`.
 
+### `05-delete-merged-branch.yml` (The Broom)
+
+* **Trigger:** Any PR is merged.
+* **Action:** Deletes the PR's branch. You can bring it back with **Restore branch** on the PR.
+* **Keeps:** `main`, `preview`, `develop`, release branches, branches changed since the merge, and branches that another open PR uses.
+* **Note:** Leave GitHub's own "Automatically delete head branches" setting off. It could delete `preview` after a `preview` -> `main` merge.
+
 ### `ci.yml` (The Gate)
 
 * **Trigger:** Any PR is opened or updated.

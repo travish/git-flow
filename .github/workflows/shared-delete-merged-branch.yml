@@ -1,0 +1,63 @@
+# shared-delete-merged-branch.yml
+# ----------------------------------------------------------------------------------------------------------------------
+# The logic behind 05-delete-merged-branch.yml. Projects call this file at a released version of git-flow.
+# ----------------------------------------------------------------------------------------------------------------------
+name: shared-delete-merged-branch
+
+on:
+  workflow_call: {}
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  # --------------------------------------------------------------------------------------------------------------------
+  # Job: delete-merged-branch
+  # Trigger: A Pull Request is merged.
+  # Purpose: Deletes its branch. GitHub's own setting for this isn't safe here: 'preview' is the head branch of some
+  #          PRs into 'main', and the admin bypass on 'preview' could let GitHub delete it.
+  # Note:    Uses the built-in token, which can't bypass the branch rules. Release branches are left alone because
+  #          release-please reuses them while the other release workflows run.
+  # --------------------------------------------------------------------------------------------------------------------
+  delete-merged-branch:
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref != github.event.repository.default_branch &&
+      !contains(fromJSON('["main", "preview", "develop"]'), github.head_ref) &&
+      !startsWith(github.head_ref, 'release-please--')
+    runs-on: ubuntu-latest
+    steps:
+      # Git only needs a repository to push from. Nothing from it is run.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Delete the Merged Branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref }}
+          MERGED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          REF="refs/heads/$BRANCH"
+          CURRENT_SHA=$(git ls-remote origin "$REF" | cut -f1)
+          if [ -z "$CURRENT_SHA" ]; then
+            echo "'$BRANCH' is already gone."
+            exit 0
+          fi
+          if [ "$CURRENT_SHA" != "$MERGED_SHA" ]; then
+            echo "::notice::Kept '$BRANCH', because it has changed since it was merged."
+            exit 0
+          fi
+
+          # Deleting a branch closes the open PRs that use it.
+          OPEN=$(gh pr list --state open --head "$BRANCH" --json number --jq length)
+          OPEN=$((OPEN + $(gh pr list --state open --base "$BRANCH" --json number --jq length)))
+          if [ "$OPEN" -gt 0 ]; then
+            echo "::notice::Kept '$BRANCH', because an open pull request uses it."
+            exit 0
+          fi
+
+          # The lease makes this fail if someone pushes to the branch in the meantime.
+          git push --force-with-lease="$REF:$MERGED_SHA" origin ":$REF"
