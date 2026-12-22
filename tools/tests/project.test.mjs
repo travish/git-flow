@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { initProject } from "../../scripts/init-project.mjs";
+import { initProject, pinWorkflows } from "../../scripts/init-project.mjs";
 import { parseRemote } from "../../scripts/lib/github.mjs";
 import { planLabels, readLabels } from "../../scripts/lib/labels.mjs";
 import { planRulesets, readRulesets } from "../../scripts/lib/rulesets.mjs";
@@ -31,7 +31,36 @@ test("init-project rewrites every reference to the template", () => {
 	assert.equal(readFileSync(join(dir, "CHANGELOG.md"), "utf8"), "# Changelog\n");
 	assert.ok(!existsSync(join(dir, "tools")) && !existsSync(join(dir, "scripts/init-project.mjs")));
 	for (const f of readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()))
-		assert.ok(!readFileSync(join(f.parentPath, f.name), "utf8").includes("travish/git-flow"), f.name);
+		assert.ok(!readFileSync(join(f.parentPath, f.name), "utf8").replace(/uses: travish\/git-flow\/.*|dependency-name: "travish\/git-flow\*"/g, "").includes("travish/git-flow"), f.name);
+});
+
+test("new projects call the shared workflows at the template's version", () => {
+	const dir = copy();
+	const { version } = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+	const workflows = join(dir, ".github/workflows");
+	const shared = readdirSync(workflows).filter((f) => f.startsWith("shared-"));
+	initProject(dir, { owner: "someone", name: "my-app" });
+	const text = readdirSync(workflows).map((f) => readFileSync(join(workflows, f), "utf8")).join("\n");
+	const called = [...text.matchAll(/uses: travish\/git-flow\/\.github\/workflows\/(shared-.+\.yml)@(.+)/g)];
+	assert.deepEqual(called.map((m) => m[1]).sort(), shared.sort());
+	assert.ok(called.every((m) => m[2] === version));
+	assert.ok(!text.includes("uses: ./") && !existsSync(join(dir, ".github/scripts")));
+	assert.ok(!readdirSync(workflows).some((f) => f.startsWith("shared-")));
+	assert.ok(existsSync(join(workflows, "ci.yml")));
+});
+
+test("callers pass every secret and permission that their shared workflow uses", () => {
+	const dir = join(ROOT, ".github/workflows");
+	const block = (text, key) => new RegExp(`^${key}:\\n((?:  .*\\n)+)`, "m").exec(text)?.[1];
+	for (const file of readdirSync(dir)) {
+		const caller = readFileSync(join(dir, file), "utf8");
+		const name = /uses: \.\/\.github\/workflows\/(.+)/.exec(caller)?.[1];
+		if (!name) continue;
+		const shared = readFileSync(join(dir, name), "utf8");
+		const secrets = new Set([...shared.matchAll(/secrets\.(\w+)/g)].map((m) => m[1]));
+		for (const secret of secrets) assert.ok(caller.includes(`${secret}: \${{ secrets.${secret} }}`), `${file}: ${secret}`);
+		assert.equal(block(caller, "permissions"), block(shared, "permissions"), file);
+	}
 });
 
 test("init-project refuses the template, bad names, and a second run", () => {

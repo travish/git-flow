@@ -3,11 +3,11 @@
 //
 // Usage: node scripts/init-project.mjs [--repo owner/name] [--description "..."] [--version 0.1.0]
 
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { currentRepo, parseRepo } from "./lib/github.mjs";
+import { currentRepo, parseRepo, rest } from "./lib/github.mjs";
 
 const TEMPLATE = "travish/git-flow";
 
@@ -30,6 +30,35 @@ Create branches from \`develop\` and open pull requests into \`preview\`. See th
 `;
 }
 
+/**
+ * Makes the workflows in `root` call git-flow's shared workflows at `ref`, a release or a commit,
+ * and removes the local copies of what they share.
+ */
+export function pinWorkflows(root, ref) {
+	const dir = join(root, ".github/workflows");
+	for (const file of readdirSync(dir)) {
+		const path = join(dir, file);
+		if (file.startsWith("shared-")) {
+			rmSync(path);
+			continue;
+		}
+		const text = readFileSync(path, "utf8");
+		const pinned = text.replace(/uses: \.\/(\.github\/workflows\/shared-[\w-]+\.yml)/g, `uses: ${TEMPLATE}/$1@${ref}`);
+		if (pinned !== text) writeFileSync(path, pinned);
+	}
+	rmSync(join(root, ".github/scripts"), { recursive: true, force: true });
+}
+
+/** Checks on GitHub that `ref` of the template has shared workflows to call. */
+export function hasSharedWorkflows(ref) {
+	try {
+		return Boolean(rest("GET", `repos/${TEMPLATE}/contents/.github/workflows/shared-build-release.yml?ref=${ref}`));
+	} catch (error) {
+		if (error.status === 404 || error.status === 422) return false;
+		throw error;
+	}
+}
+
 /** Rewrites the template's files in `root` for the project `owner/name`. */
 export function initProject(root, { owner, name, description = "", version = "0.1.0" }) {
 	const slug = `${owner}/${name}`;
@@ -46,6 +75,7 @@ export function initProject(root, { owner, name, description = "", version = "0.
 	if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`'${version}' is not a version like 0.1.0.`);
 
 	const pkg = readJson("package.json");
+	pinWorkflows(root, pkg.version); // The template's own version, which is its latest release.
 	pkg.name = name;
 	pkg.version = version;
 	if (description) pkg.description = description;
@@ -78,6 +108,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
 		});
 		const repo = values.repo ? parseRepo(values.repo) : currentRepo();
 		const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+		const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+		if (existsSync(join(root, "tools")) && !hasSharedWorkflows(version))
+			throw new Error(`Release ${version} of ${TEMPLATE} has no shared workflows to call. Publish the template's next release, then create the project again.`);
 		initProject(root, { ...repo, description: values.description, version: values.version });
 		console.log(`Files are ready for ${repo.owner}/${repo.name}. Review them, commit, push 'main', then run: node scripts/setup-repo.mjs`);
 	} catch (error) {
