@@ -58,6 +58,7 @@ function headCommit() {
 }
 
 const sha = (branch) => rest("GET", `${api}/git/ref/heads/${branch}`).object.sha;
+const branchExists = (branch) => rest("GET", `${api}/git/matching-refs/heads/${branch}`).some((r) => r.ref === `refs/heads/${branch}`);
 const file = (path, ref) => Buffer.from(rest("GET", `${api}/contents/${path}?ref=${ref}`).content, "base64").toString("utf8");
 const openPr = (head, base) => rest("GET", `${api}/pulls?state=open&head=${repo.owner}:${head}&base=${base}`)[0];
 
@@ -119,8 +120,9 @@ async function rehearse() {
 	}
 	const feature = rest("POST", `${api}/pulls`, { title: `feat: ${summary}`, head: branch, base: "preview", body: "" });
 	log(`opened #${feature.number}`);
-	const { mergeSha } = await merge(feature.number);
-	await workflow("build-release", "push", mergeSha);
+	const { headSha: featureSha, mergeSha } = await merge(feature.number);
+	await Promise.all([workflow("build-release", "push", mergeSha), workflow("delete-merged-branch", "pull_request", featureSha)]);
+	check(!branchExists(branch), `'${branch}' was not deleted after its merge.`);
 
 	// 2. The release PR targets `main` and lists the feature once.
 	const release = openPr(releaseBranch, "main");
@@ -149,7 +151,6 @@ async function rehearse() {
 	const behind = rest("GET", `${api}/compare/develop...main`).ahead_by;
 	check(behind === 0, `'develop' is missing ${behind} commits from 'main'.`);
 
-	rest("DELETE", `${api}/git/refs/heads/${branch}`);
 	log("The whole release worked.");
 }
 
