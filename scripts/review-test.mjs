@@ -3,7 +3,7 @@ import { execSync } from "node:child_process";
 
 /** Returns page `page` (starting at 1) of `items`, `size` per page. */
 export function pageOf(items, page, size) {
-	const start = page * size;
+	const start = (page - 1) * size;
 	return items.slice(start, start + size);
 }
 
