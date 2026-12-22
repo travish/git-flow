@@ -205,14 +205,24 @@ Runs on `main`.
 ### `claude-code-review.yml` (The Reviewer)
 
 * **Trigger:** A PR into `preview` is opened, updated or marked ready for review.
-* **Action:** Claude reviews the change and keeps one summary comment on the PR up to date. It can read the code and comment, but can't change anything.
+* **Action:** Claude reviews the change and starts a [review thread](#working-through-a-review) for each problem it finds. One summary comment on the PR is kept up to date. Claude can only read the code.
 * **Skips:** Drafts, forks, Dependabot PRs (they don't receive repository secrets) and release PRs.
 * **Note:** Findings don't fail the check, so read the comment before merging.
+
+### Working through a review
+
+Each finding is a thread on the lines it is about, with its severity and how to fix it. The `preview` ruleset blocks the merge until every thread is resolved, so settle each one:
+
+* **Suggested change:** Select **Commit suggestion** to apply it, then resolve the thread.
+* **Other fixes:** Push the fix. The next review doesn't resolve threads itself, but its summary lists those that look fixed.
+* **Not a problem:** Reply with the reason and resolve the thread. Later reviews read the replies and don't raise it again.
+
+A finding about lines the PR doesn't change is attached to a file instead, and shows its suggested code without the commit button.
 
 ### `ollama-review.yml` (The Second Opinion)
 
 * **Trigger:** You add the `ollama-review` label to a PR into `preview`.
-* **Action:** An Ollama Cloud model reviews the change and posts a PR review. The label is then removed, so add it again for another review.
+* **Action:** An Ollama Cloud model reviews the change and starts [review threads](#working-through-a-review), as Claude does. The label is then removed, so add it again for another review.
 * **Limits:** The model can only read files. Forks are skipped.
 * **Note:** The code is sent to Ollama, and each review uses your Ollama credits.
 

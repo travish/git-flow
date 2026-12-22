@@ -67,7 +67,9 @@ To move a project to the latest release, open a pull request there with:
 node tools/update-project/run.mjs --repo <owner>/<name>
 ```
 
-Add `--to <release>` for another version, or to roll back.
+Add `--to <release>` for another version, or to roll back. If the project has a workflow that the older release doesn't, its file is removed.
+
+It also lists workflows that the project doesn't have, such as ones added in the new release. Add `--add <file>` for each one you want. Use `--dry-run` to look without opening a pull request.
 
 Rehearse a whole release in the private `git-flow-sandbox` repository before you release a change. Commit and push it first:
 
