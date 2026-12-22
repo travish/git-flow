@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.0](https://github.com/travish/git-flow/compare/4.1.0...4.2.0) (2026-12-22)
+
+
+### Features
+
+* post review findings as threads that can be resolved ([7b34d93](https://github.com/travish/git-flow/commit/7b34d932e1d2f1fb263ab44d84b9580ea9973d64))
+* post review findings as threads that can be resolved ([#155](https://github.com/travish/git-flow/issues/155)) ([ab61ab2](https://github.com/travish/git-flow/commit/ab61ab2cd901439fea1cdb7f3ef69d7709fe2a45))
+
 ## [4.1.0](https://github.com/travish/git-flow/compare/4.0.1...4.1.0) (2026-12-22)
 
 
