@@ -69,6 +69,8 @@ node tools/update-project/run.mjs --repo <owner>/<name>
 
 Add `--to <release>` for another version, or to roll back.
 
+It also lists workflows that the project doesn't have, such as ones added in the new release. Add `--add <file>` for each one you want. Use `--dry-run` to look without opening a pull request.
+
 Rehearse a whole release in the private `git-flow-sandbox` repository before you release a change. Commit and push it first:
 
 ```bash
