@@ -49,7 +49,7 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
           BODY: ${{ github.event.pull_request.body }}
         run: |
-          mkdir .ollama-review
+          rm -rf .ollama-review && mkdir .ollama-review
           printf '%s\n\n%s\n' "$TITLE" "$BODY" > .ollama-review/description.md
           git diff HEAD^1 HEAD > .ollama-review/change.diff
           git diff --stat HEAD^1 HEAD
