@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "no
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { currentRepo, parseRepo } from "./lib/github.mjs";
+import { currentRepo, parseRepo, rest } from "./lib/github.mjs";
 
 const TEMPLATE = "travish/git-flow";
 
@@ -47,7 +47,16 @@ export function pinWorkflows(root, ref) {
 		if (pinned !== text) writeFileSync(path, pinned);
 	}
 	rmSync(join(root, ".github/scripts"), { recursive: true, force: true });
-	rmSync(join(root, ".github/actionlint.yaml"), { force: true });
+}
+
+/** Checks on GitHub that `ref` of the template has shared workflows to call. */
+export function hasSharedWorkflows(ref) {
+	try {
+		return Boolean(rest("GET", `repos/${TEMPLATE}/contents/.github/workflows/shared-build-release.yml?ref=${ref}`));
+	} catch (error) {
+		if (error.status === 404 || error.status === 422) return false;
+		throw error;
+	}
 }
 
 /** Rewrites the template's files in `root` for the project `owner/name`. */
@@ -99,6 +108,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
 		});
 		const repo = values.repo ? parseRepo(values.repo) : currentRepo();
 		const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+		const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+		if (existsSync(join(root, "tools")) && !hasSharedWorkflows(version))
+			throw new Error(`Release ${version} of ${TEMPLATE} has no shared workflows to call. Publish the template's next release, then create the project again.`);
 		initProject(root, { ...repo, description: values.description, version: values.version });
 		console.log(`Files are ready for ${repo.owner}/${repo.name}. Review them, commit, push 'main', then run: node scripts/setup-repo.mjs`);
 	} catch (error) {

@@ -15,11 +15,10 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { gh, parseRepo, rest } from "../../scripts/lib/github.mjs";
-import { pinWorkflows } from "../../scripts/init-project.mjs";
+import { hasSharedWorkflows, pinWorkflows } from "../../scripts/init-project.mjs";
 import { assertSandbox, nextMinor, noteProblems } from "./checks.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-const TEMPLATE = "travish/git-flow";
 const UNDER_TEST = [".github/workflows", "commitlint.config.mjs", "release-please-config.json"];
 const MINUTE = 60_000;
 
@@ -62,15 +61,6 @@ function git(cwd, ...args) {
 function headCommit() {
 	check(!git(ROOT, "status", "--porcelain", "--", ...UNDER_TEST, ".github/scripts"), "Commit your workflow changes first.");
 	return git(ROOT, "rev-parse", "HEAD");
-}
-
-function hasSharedWorkflows(ref) {
-	try {
-		return Boolean(rest("GET", `repos/${TEMPLATE}/contents/.github/workflows/shared-build-release.yml?ref=${ref}`));
-	} catch (error) {
-		if (error.status === 404 || error.status === 422) return false;
-		throw error;
-	}
 }
 
 const sha = (branch) => rest("GET", `${api}/git/ref/heads/${branch}`).object.sha;
