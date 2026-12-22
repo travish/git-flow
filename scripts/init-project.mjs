@@ -30,6 +30,11 @@ Create branches from \`develop\` and open pull requests into \`preview\`. See th
 `;
 }
 
+/** Makes the calls to local shared workflows in `text` use git-flow's at `ref`. */
+export function pinCalls(text, ref) {
+	return text.replace(/uses: \.\/(\.github\/workflows\/shared-[\w-]+\.yml)/g, `uses: ${TEMPLATE}/$1@${ref}`);
+}
+
 /**
  * Makes the workflows in `root` call git-flow's shared workflows at `ref`, a release or a commit,
  * and removes the local copies of what they share.
@@ -43,7 +48,7 @@ export function pinWorkflows(root, ref) {
 			continue;
 		}
 		const text = readFileSync(path, "utf8");
-		const pinned = text.replace(/uses: \.\/(\.github\/workflows\/shared-[\w-]+\.yml)/g, `uses: ${TEMPLATE}/$1@${ref}`);
+		const pinned = pinCalls(text, ref);
 		if (pinned !== text) writeFileSync(path, pinned);
 	}
 	rmSync(join(root, ".github/scripts"), { recursive: true, force: true });

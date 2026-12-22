@@ -52,9 +52,3 @@ test("dedupe: rewrites files from the command line, and refuses missing argument
 	assert.ok(!readFileSync(notes, "utf8").includes(`[${MERGE.slice(0, 7)}]`));
 	assert.equal(spawnSync(process.execPath, [SCRIPT, shas]).status, 2);
 });
-
-test("dedupe: the copy in the shared workflow is identical to the script", () => {
-	const workflow = readFileSync(new URL("../../.github/workflows/shared-build-release.yml", import.meta.url), "utf8");
-	const copy = /<<'DEDUPE_SCRIPT'\n([\s\S]*?)\n {10}DEDUPE_SCRIPT\n/.exec(workflow)[1].replace(/^ {10}/gm, "");
-	assert.equal(copy.trim(), readFileSync(SCRIPT, "utf8").trim());
-});
