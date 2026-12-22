@@ -39,6 +39,7 @@ test("gemini: lists, searches and reads the repository's files", (t) => {
 	assert.equal(tools.read_file({ path: "src/a.js" }), "1\tone\n2\ttwo\n3\tthree");
 	assert.equal(tools.read_file({ path: "src/a.js", start: 2, end: 2 }), "2\ttwo\n[Lines 2 to 2 of 3.]");
 	assert.match(tools.read_file({ path: "long.txt" }), /\[Lines 1 to 2000 of 2500\.\]$/);
+	assert.match(tools.read_file({ path: "src/a.js", start: 9 }), /nothing to show. The file has 3 lines/);
 	assert.equal(tools.read_file({ path: ".review/change.diff" }), "1\tdiff");
 });
 
@@ -81,19 +82,19 @@ async function run(replies, options) {
 		requests.push(structuredClone(body));
 		return replies(requests.length);
 	};
-	const tools = { read_file: ({ path }) => { if (path === "no") throw new Error("Not there."); return "text"; } };
-	return { ...(await review({ model: "m", prompt: "p", schema: SCHEMA, tools, request, ...options })), requests };
+	const tools = { read_file: ({ path }) => { if (path === "no") throw new Error("Not there."); return path === "empty" ? "" : "text"; } };
+	return { ...(await review({ model: "m", prompt: "p", schema: SCHEMA, tools, request, log: () => {}, ...options })), requests };
 }
 
 test("gemini: runs the tools, sends every step back unchanged and returns the review", async () => {
-	const steps = [{ type: "thought", signature: "t" }, call("read_file", { path: "a" }, "1"), call("read_file", { path: "no" }, "2"), call("constructor", {}, "3")];
+	const steps = [{ type: "thought", signature: "t" }, call("read_file", { path: "a" }, "1"), call("read_file", { path: "no" }, "2"), call("constructor", {}, "3"), call("read_file", { path: "empty" }, "4")];
 	const usage = { total_input_tokens: 10, total_cached_tokens: 4, total_output_tokens: 2, total_thought_tokens: 1 };
 	const { answer, used, requests } = await run((n) => (n === 1 ? { status: "requires_action", steps, usage } : { steps: [call("submit_review", good)], usage }));
 	assert.deepEqual(answer, good);
 	assert.deepEqual(used, { turns: 2, input: 20, cached: 8, output: 6 });
 	assert.equal(requests[0].store, false);
-	assert.deepEqual(requests[1].input.slice(1, 5), steps);
-	assert.deepEqual(requests[1].input.slice(5).map((r) => [r.call_id, r.result[0].text, r.is_error]), [["1", "text", undefined], ["2", "Not there.", true], ["3", "There is no such tool.", true]]);
+	assert.deepEqual(requests[1].input.slice(1, 6), steps);
+	assert.deepEqual(requests[1].input.slice(6).map((r) => [r.call_id, r.result[0].text, r.is_error]), [["1", "text", undefined], ["2", "Not there.", true], ["3", "There is no such tool.", true], ["4", "(empty)", undefined]]);
 });
 
 test("gemini: asks again for an invalid review or a plain answer", async () => {

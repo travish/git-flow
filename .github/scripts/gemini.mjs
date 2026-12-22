@@ -64,6 +64,7 @@ export function createTools(root) {
 			const lines = readFileSync(file, "utf8").replace(/\n$/, "").split("\n");
 			const first = Math.max(1, start);
 			const last = Math.min(lines.length, end ?? lines.length, first + MAX_LINES - 1);
+			if (first > last) return `There is nothing to show. The file has ${lines.length} lines.`;
 			const shown = lines.slice(first - 1, last).map((line, i) => `${first + i}\t${line}`).join("\n");
 			if (shown.length > MAX_CHARS) return `${cut(shown)}\nThe file has ${lines.length} lines.`;
 			return last < lines.length ? `${shown}\n[Lines ${first} to ${last} of ${lines.length}.]` : shown;
@@ -99,8 +100,8 @@ export async function send(body, { fetch = globalThis.fetch, wait = sleep, key }
 	}
 }
 
-/** Runs the review. Returns the answer, or { result } with plain text when the model never gives a valid one. */
-export async function review({ model, prompt, schema, tools, request, now = Date.now }) {
+/** Runs the review, and logs what the model looks at. The API refuses empty text, so nothing empty is sent. Returns the answer, or { result } with plain text when the model never gives a valid one. */
+export async function review({ model, prompt, schema, tools, request, now = Date.now, log = console.log }) {
 	const submit = { name: "submit_review", description: "Submits the finished review. Call it once, at the end.", parameters: schema };
 	const declared = [...TOOLS, submit].map((tool) => ({ type: "function", ...tool }));
 	const say = (message) => ({ type: "user_input", content: [{ type: "text", text: message }] });
@@ -135,6 +136,7 @@ export async function review({ model, prompt, schema, tools, request, now = Date
 			continue;
 		}
 		for (const call of calls) {
+			if (call.name !== "submit_review") log(`${turn}. ${call.name} ${JSON.stringify(call.arguments)}`);
 			let result;
 			let failed = false;
 			try {
@@ -149,7 +151,7 @@ export async function review({ model, prompt, schema, tools, request, now = Date
 				failed = true;
 				result = error.message;
 			}
-			input.push({ type: "function_result", name: call.name, call_id: call.id, result: [{ type: "text", text: result }], ...(failed && { is_error: true }) });
+			input.push({ type: "function_result", name: call.name, call_id: call.id, result: [{ type: "text", text: result || "(empty)" }], ...(failed && { is_error: true }) });
 		}
 	}
 	if (!words) throw new Error("Gemini returned no review.");
@@ -161,7 +163,16 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	try {
 		if (!key) throw new Error("The GEMINI_API_KEY secret is missing. Add it with: gh secret set GEMINI_API_KEY");
 		const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
-		const request = (body) => send(body, { key });
+		const request = async (body) => {
+			try {
+				return await send(body, { key });
+			} catch (error) {
+				// Sizes only, to find a part that the API refuses.
+				const size = (step) => `${step.type}(${(step.content ?? step.result ?? []).map((part) => `${part.type}:${part.text?.length}`).join(",")})`;
+				console.log(`Steps in the refused request: ${body.input.map(size).join(" ")}`);
+				throw error;
+			}
+		};
 		const { answer, used } = await review({ model, prompt, schema: JSON.parse(schema), tools: createTools(root), request });
 		writeFileSync(process.argv[2], JSON.stringify(answer));
 		console.log(`${model}: ${used.turns} turns, ${used.input} input tokens (${used.cached} cached), ${used.output} output tokens`);
