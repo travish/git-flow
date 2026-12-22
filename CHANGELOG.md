@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.3.0](https://github.com/travish/git-flow/compare/3.2.0...3.3.0) (2026-12-22)
+
+
+### Features
+
+* protect branches with shared rulesets ([68c3fcb](https://github.com/travish/git-flow/commit/68c3fcb3bd52fb4cab5d437386961d11569023e4))
+* protect branches with shared rulesets ([#129](https://github.com/travish/git-flow/issues/129)) ([f9d5142](https://github.com/travish/git-flow/commit/f9d51429a8fa43ef601f6e3afd146a7f7753593c))
+
 ## [3.2.0](https://github.com/travish/git-flow/compare/3.1.4...3.2.0) (2026-12-21)
 
 
