@@ -109,6 +109,8 @@ Each long-lived branch has its own ruleset. All three block deletion and force p
 | `preview` | Yes | Administrators |
 | `develop` | No | Nobody |
 
+`preview` also requires the `checks`, `workflows` and `pr-title` checks to pass. `main` doesn't, because GitHub can hold checks on the release PR for approval. Add `ci.yml` and `pr-title.yml` to an older project before you apply these rulesets to it, or its PRs into `preview` can't be merged.
+
 Administrators can bypass `preview` because workflow 03 pushes to it directly with your `RELEASE_PLEASE_TOKEN`. Without the bypass, that push fails after every release.
 
 ### Local setup
