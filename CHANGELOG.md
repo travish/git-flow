@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.0](https://github.com/travish/git-flow/compare/4.0.1...4.1.0) (2026-12-22)
+
+
+### Features
+
+* delete branches after they are merged ([adf146c](https://github.com/travish/git-flow/commit/adf146cb2536675e71861577653a71b60a989665))
+
 ## [4.0.1](https://github.com/travish/git-flow/compare/4.0.0...4.0.1) (2026-12-22)
 
 
