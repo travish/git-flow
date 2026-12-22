@@ -22,8 +22,10 @@ function update({ repo, to, dryRun }) {
 	if (!/^\d+\.\d+\.\d+$/.test(version) || !hasSharedWorkflows(version))
 		throw new Error(`'${version}' is not a git-flow release with shared workflows.`);
 
-	const branch = `ci/git-flow-${version}`;
-	const [open] = rest("GET", `repos/${slug}/pulls?state=open&base=preview&head=${owner}:${branch}`);
+	// The time keeps the name unique, because the branch of an earlier update to this version may still exist.
+	const prefix = `ci/git-flow-${version}-`;
+	const branch = prefix + new Date().toISOString().replace(/\D/g, "").slice(0, 14);
+	const open = rest("GET", `repos/${slug}/pulls?state=open&base=preview&per_page=100`).find((pr) => pr.head.ref.startsWith(prefix));
 	if (open) return console.log(`Already open: ${open.html_url}`);
 
 	const dir = mkdtempSync(join(tmpdir(), "update-project-"));
