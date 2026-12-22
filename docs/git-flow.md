@@ -95,7 +95,7 @@ gh secret set RELEASE_PLEASE_TOKEN
 
 ## 3. Workflows
 
-The pipeline is controlled by three workflow files in `.github/workflows/`.
+The pipeline is controlled by four workflow files in `.github/workflows/`.
 
 ### `01-build-release.yml` (The Brain)
 
@@ -123,6 +123,13 @@ Runs on `main`.
 * **Action 2:** Fast-forwards `preview` to `main` after verifying `preview` is a strict ancestor of `main`.
 * **Purpose:** Prevents false-positive PR review flags. Without this step, feature PRs opened from `develop` into `preview` would appear to modify `CHANGELOG.md` and `package.json` even though the feature code never touched those files — because `preview` was behind `main`'s release commit.
 * **Safety:** Before touching `preview`, the workflow runs `git merge-base --is-ancestor origin/preview origin/main`. If `preview` has diverged or is ahead of `main` (i.e., it contains commits not present in `main`), the push is skipped and the workflow fails visibly so the divergence can be resolved manually. The update itself uses a normal non-force `git push`, so no force-push exemption is needed for routine operation.
+
+### `04-retarget-dependabot.yml` (The Redirect)
+
+* **Trigger:** Dependabot opens or updates a PR into `main`.
+* **Action:** Changes the PR's base branch to `preview`.
+* **Purpose:** Sends dependency updates through the normal release flow. `target-branch` in `dependabot.yml` covers version updates only; GitHub always opens security updates against the default branch.
+* **Note:** Dependabot still prepares security updates from `main`. If `preview` has changed the same dependencies since the last release, the PR can conflict or already be fixed there. A security alert stays open until the fix reaches `main`.
 
 ---
 
