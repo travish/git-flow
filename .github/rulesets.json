@@ -90,7 +90,7 @@
               "integration_id": 15368
             },
             {
-              "context": "pr-title",
+              "context": "pr-title / pr-title",
               "integration_id": 15368
             }
           ]

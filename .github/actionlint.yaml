@@ -1,0 +1,5 @@
+# actionlint 1.7.12 doesn't know these two properties yet. Remove this file once a newer version does.
+paths:
+  .github/workflows/shared-build-release.yml:
+    ignore:
+      - 'property "workflow_(repository|sha)" is not defined'

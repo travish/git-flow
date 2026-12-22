@@ -3,7 +3,7 @@
 //
 // Usage: node scripts/init-project.mjs [--repo owner/name] [--description "..."] [--version 0.1.0]
 
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -30,6 +30,26 @@ Create branches from \`develop\` and open pull requests into \`preview\`. See th
 `;
 }
 
+/**
+ * Makes the workflows in `root` call git-flow's shared workflows at `ref`, a release or a commit,
+ * and removes the local copies of what they share.
+ */
+export function pinWorkflows(root, ref) {
+	const dir = join(root, ".github/workflows");
+	for (const file of readdirSync(dir)) {
+		const path = join(dir, file);
+		if (file.startsWith("shared-")) {
+			rmSync(path);
+			continue;
+		}
+		const text = readFileSync(path, "utf8");
+		const pinned = text.replace(/uses: \.\/(\.github\/workflows\/shared-[\w-]+\.yml)/g, `uses: ${TEMPLATE}/$1@${ref}`);
+		if (pinned !== text) writeFileSync(path, pinned);
+	}
+	rmSync(join(root, ".github/scripts"), { recursive: true, force: true });
+	rmSync(join(root, ".github/actionlint.yaml"), { force: true });
+}
+
 /** Rewrites the template's files in `root` for the project `owner/name`. */
 export function initProject(root, { owner, name, description = "", version = "0.1.0" }) {
 	const slug = `${owner}/${name}`;
@@ -46,6 +66,7 @@ export function initProject(root, { owner, name, description = "", version = "0.
 	if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`'${version}' is not a version like 0.1.0.`);
 
 	const pkg = readJson("package.json");
+	pinWorkflows(root, pkg.version); // The template's own version, which is its latest release.
 	pkg.name = name;
 	pkg.version = version;
 	if (description) pkg.description = description;

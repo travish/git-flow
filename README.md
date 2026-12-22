@@ -53,12 +53,20 @@ npm install
 npm test
 ```
 
-Before you release a change to the workflows, rehearse a whole release with them in the private `git-flow-sandbox` repository:
+### Shared workflows
+
+Projects don't copy the workflow logic. Their files call `.github/workflows/shared-*.yml` in this repository at a release, so:
+
+- **A change reaches projects only through a release.** Use `feat:` or `fix:` for it, not `ci:`, which doesn't create one. Use `feat!:` if projects must change something, such as a check name, a secret or a permission.
+- **This repository must stay available to them.** Under Settings → Actions → General → Access, it is accessible from repositories owned by the same user. Renaming or deleting it stops releases everywhere.
+- **Released tags must not move.** Publish a new release instead.
+
+Rehearse a whole release in the private `git-flow-sandbox` repository before you release a change. Commit and push it first:
 
 ```bash
 node tools/rehearsal/run.mjs
 ```
 
-It copies the workflows from your checkout to the sandbox, then opens and merges pull requests there until a new version is published and every branch is in sync. It stops at the first thing that goes wrong. The sandbox needs its own `RELEASE_PLEASE_TOKEN` secret.
+It makes the sandbox call the shared workflows at your commit, or at `--ref <release or commit>`, then opens and merges pull requests there until a new version is published and every branch is in sync. It stops at the first thing that goes wrong. The sandbox needs its own `RELEASE_PLEASE_TOKEN` secret.
 
 `tools/` stays in this repository and is removed from new projects. `tools/issue-standard/migrate.mjs` applies the issue standard to all repositories you own; the comment at the top lists its commands.

@@ -6,43 +6,9 @@ on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
 
-concurrency:
-  group: pr-title-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
 jobs:
-  # --------------------------------------------------------------------------------------------------------------------
-  # Job: pr-title
-  # Purpose: Holds PR titles to the same rules as commit messages. The title goes into the merge commit, where
-  #          release-please reads it, and the local commit hook never sees it.
-  # Skips:   PRs into other branches, and Dependabot and release PRs, whose titles are generated. A skipped job counts
-  #          as passed, so this can be a required check. That's why the base branch is tested below and not under 'on':
-  #          workflow 04 moves Dependabot PRs to 'preview' without starting any workflow, so no check would appear.
-  # --------------------------------------------------------------------------------------------------------------------
   pr-title:
-    if: >-
-      github.base_ref == 'preview' &&
-      github.event.pull_request.user.login != 'dependabot[bot]' &&
-      !startsWith(github.head_ref, 'release-please--')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - name: Check the title
-        env:
-          TITLE: ${{ github.event.pull_request.title }}
-        run: |
-          if ! printf '%s\n' "$TITLE" | npx --no-install commitlint; then
-            echo "::error::Rename this pull request to 'type(scope): summary', for example 'fix(api): handle empty replies'. commitlint.config.mjs lists the types."
-            exit 1
-          fi
+    uses: ./.github/workflows/shared-pr-title.yml
