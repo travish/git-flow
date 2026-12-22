@@ -5,8 +5,6 @@ name: pr-title
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
-    branches:
-      - preview
 
 concurrency:
   group: pr-title-${{ github.event.pull_request.number }}
@@ -20,10 +18,13 @@ jobs:
   # Job: pr-title
   # Purpose: Holds PR titles to the same rules as commit messages. The title goes into the merge commit, where
   #          release-please reads it, and the local commit hook never sees it.
-  # Skips:   Dependabot and release PRs, whose titles are generated.
+  # Skips:   PRs into other branches, and Dependabot and release PRs, whose titles are generated. A skipped job counts
+  #          as passed, so this can be a required check. That's why the base branch is tested below and not under 'on':
+  #          workflow 04 moves Dependabot PRs to 'preview' without starting any workflow, so no check would appear.
   # --------------------------------------------------------------------------------------------------------------------
   pr-title:
     if: >-
+      github.base_ref == 'preview' &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
       !startsWith(github.head_ref, 'release-please--')
     runs-on: ubuntu-latest
