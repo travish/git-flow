@@ -1,0 +1,153 @@
+// Rehearses a whole release in a sandbox repository, using the workflows in this checkout:
+// feature PR -> preview -> release PR -> main -> tag and release -> sync PR -> develop.
+//
+// It pushes branches, merges pull requests and publishes a release there, so it only accepts
+// repositories whose name ends in '-sandbox'.
+//
+// Usage: node tools/rehearsal/run.mjs [--repo owner/name-sandbox]
+
+import { spawnSync } from "node:child_process";
+import { appendFileSync, cpSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { gh, parseRepo, rest } from "../../scripts/lib/github.mjs";
+import { assertSandbox, nextMinor, noteProblems } from "./checks.mjs";
+
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+const UNDER_TEST = [".github/workflows", ".github/scripts", "commitlint.config.mjs", "release-please-config.json"];
+const MINUTE = 60_000;
+
+const { values } = parseArgs({ options: { repo: { type: "string", default: "travish/git-flow-sandbox" } } });
+const repo = parseRepo(values.repo);
+const slug = `${repo.owner}/${repo.name}`;
+const api = `repos/${slug}`;
+const releaseBranch = `release-please--branches--preview--components--${repo.name}`;
+const id = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
+const summary = `rehearse release ${id}`;
+const started = Date.now();
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const log = (text) => console.log(`${String(Math.round((Date.now() - started) / 1000)).padStart(4)}s  ${text}`);
+
+function check(ok, problem) {
+	if (!ok) throw new Error(problem);
+}
+
+/** Calls `read` until it returns something, or fails after `limit`. */
+async function waitFor(what, read, limit = 5 * MINUTE) {
+	const end = Date.now() + limit;
+	for (;;) {
+		const result = read();
+		if (result) return result;
+		check(Date.now() < end, `Timed out waiting for ${what}.`);
+		await sleep(5000);
+	}
+}
+
+function git(cwd, ...args) {
+	const result = spawnSync("git", args, { cwd, encoding: "utf8" });
+	check(result.status === 0, `git ${args[0]} failed: ${result.stderr || result.error?.message}`);
+	return result.stdout.trim();
+}
+
+const sha = (branch) => rest("GET", `${api}/git/ref/heads/${branch}`).object.sha;
+const file = (path, ref) => Buffer.from(rest("GET", `${api}/contents/${path}?ref=${ref}`).content, "base64").toString("utf8");
+const openPr = (head, base) => rest("GET", `${api}/pulls?state=open&head=${repo.owner}:${head}&base=${base}`)[0];
+
+/** Waits for a workflow run on a commit, and fails if the run did. */
+async function workflow(name, event, headSha) {
+	const run = await waitFor(`'${name}' to finish`, () => {
+		const { workflow_runs: runs } = rest("GET", `${api}/actions/runs?head_sha=${headSha}&event=${event}&per_page=100`);
+		return runs.find((r) => r.name === name && r.status === "completed");
+	});
+	check(run.conclusion === "success", `'${name}' ended as '${run.conclusion}': ${run.html_url}`);
+	log(`${name} passed`);
+}
+
+/** Waits until GitHub would let a person merge the pull request, then merges it. */
+async function merge(number) {
+	await waitFor(`PR #${number} to be mergeable`, () => {
+		const { mergeable_state: state } = rest("GET", `${api}/pulls/${number}`);
+		check(state !== "dirty", `PR #${number} has conflicts.`);
+		return state === "clean" || state === "unstable";
+	});
+	const { head } = rest("GET", `${api}/pulls/${number}`);
+	const merged = rest("PUT", `${api}/pulls/${number}/merge`, { merge_method: "merge", sha: head.sha });
+	log(`merged #${number}`);
+	return { headSha: head.sha, mergeSha: merged.sha };
+}
+
+async function rehearse() {
+	assertSandbox(repo);
+	try {
+		rest("GET", `${api}/actions/secrets/RELEASE_PLEASE_TOKEN`);
+	} catch (error) {
+		if (error.status !== 404) throw error;
+		throw new Error(`RELEASE_PLEASE_TOKEN is missing. Run: gh secret set RELEASE_PLEASE_TOKEN --repo ${slug}`);
+	}
+	const leftover = rest("GET", `${api}/pulls?state=open`).map((pr) => `#${pr.number}`);
+	check(leftover.length === 0, `Merge or close the open pull requests in ${slug} first: ${leftover.join(", ")}`);
+	const version = nextMinor(JSON.parse(file("package.json", "main")).version);
+	log(`rehearsing ${version} in ${slug}`);
+
+	// 1. A feature, together with the workflows under test, goes into `preview`.
+	const branch = `feat/rehearsal-${id}`;
+	const dir = mkdtempSync(join(tmpdir(), "rehearsal-"));
+	try {
+		gh(["repo", "clone", slug, dir, "--", "--quiet", "--branch", "preview"]);
+		git(dir, "switch", "--quiet", "--create", branch);
+		for (const path of UNDER_TEST) {
+			rmSync(join(dir, path), { recursive: true, force: true });
+			cpSync(join(ROOT, path), join(dir, path), { recursive: true });
+		}
+		appendFileSync(join(dir, "rehearsals.md"), `- ${id}\n`);
+		git(dir, "add", "--all");
+		git(dir, "commit", "--quiet", "--message", `feat: ${summary}`);
+		git(dir, "push", "--quiet", "origin", branch);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+	const feature = rest("POST", `${api}/pulls`, { title: `feat: ${summary}`, head: branch, base: "preview", body: "" });
+	log(`opened #${feature.number}`);
+	const { mergeSha } = await merge(feature.number);
+	await workflow("build-release", "push", mergeSha);
+
+	// 2. The release PR targets `main` and lists the feature once.
+	const release = openPr(releaseBranch, "main");
+	check(release, "No release PR into 'main' was opened.");
+	check(release.title.endsWith(` ${version}`), `Expected a release PR for ${version}, got '${release.title}'.`);
+	for (const [where, notes] of [
+		["release PR", release.body],
+		["CHANGELOG.md", file("CHANGELOG.md", releaseBranch)],
+	])
+		check(noteProblems(notes, summary).length === 0, `${where}: ${noteProblems(notes, summary)}`);
+	log(`release PR #${release.number} is correct`);
+	const { headSha } = await merge(release.number);
+	await Promise.all([workflow("publish-release", "pull_request", headSha), workflow("sync-release", "pull_request", headSha)]);
+
+	// 3. The release is published and the branches agree.
+	const published = rest("GET", `${api}/releases/tags/${version}`);
+	check(!published.draft, `Release ${version} is still a draft.`);
+	check(noteProblems(published.body, summary).length === 0, `Release notes: ${noteProblems(published.body, summary)}`);
+	check(JSON.parse(file("package.json", "main")).version === version, `package.json on 'main' is not at ${version}.`);
+	check(sha("preview") === sha("main"), "'preview' was not fast-forwarded to 'main'.");
+	log(`published ${version}`);
+
+	const sync = openPr("main", "develop");
+	check(sync, "No sync PR into 'develop' was opened.");
+	await merge(sync.number);
+	const behind = rest("GET", `${api}/compare/develop...main`).ahead_by;
+	check(behind === 0, `'develop' is missing ${behind} commits from 'main'.`);
+
+	rest("DELETE", `${api}/git/refs/heads/${branch}`);
+	log("The whole release worked.");
+}
+
+try {
+	await rehearse();
+} catch (error) {
+	console.error(`\nFAILED: ${error.message}`);
+	process.exitCode = 1;
+}
