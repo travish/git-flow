@@ -249,7 +249,8 @@ Gets an urgent fix into `main` without releasing what is waiting in `preview`. S
 ### `check-release-token.yml` (The Watchman)
 
 * **Trigger:** Every Monday, or run by hand.
-* **Action:** Fails if `RELEASE_PLEASE_TOKEN` is missing, rejected, unable to push, or within 21 days of expiring. GitHub emails you when a scheduled run fails, depending on your notification settings.
+* **Action:** Fails if `RELEASE_PLEASE_TOKEN` is missing, rejected, unable to push, or within 21 days of expiring. Also fails 30 days before the Claude token expires. GitHub emails you when a scheduled run fails, depending on your notification settings.
+* **Note:** Nobody can ask for the Claude token's expiry date. It lasts a year, so the check counts from the day you saved it. Save a new token right after you create it, or the date is off. A fine-grained `RELEASE_PLEASE_TOKEN` needs **Secrets: Read-only** to see that day. Without it, the check only shows a warning.
 
 ### `claude-code-review.yml` (The Reviewer)
 

@@ -8,22 +8,10 @@ import { fileURLToPath } from "node:url";
 import { currentRepo, parseRepo, rest, restAll } from "./lib/github.mjs";
 import { planLabels, readLabels } from "./lib/labels.mjs";
 import { planRulesets, readRulesets } from "./lib/rulesets.mjs";
+import { planSettings } from "./lib/settings.mjs";
 
 const LABELS_FILE = fileURLToPath(new URL("../.github/labels.json", import.meta.url));
 const RULESETS_FILE = fileURLToPath(new URL("../.github/rulesets.json", import.meta.url));
-
-const SETTINGS = {
-	allow_merge_commit: true,
-	allow_squash_merge: false,
-	allow_rebase_merge: false,
-	// Keeps the changelog, which is the release PR's body, in the merge commit.
-	merge_commit_title: "PR_TITLE",
-	merge_commit_message: "PR_BODY",
-	// `preview` is the head branch of some PRs into `main`, so GitHub must not delete it.
-	delete_branch_on_merge: false,
-	// Only people merge. The reviewers can approve, and nothing may act on that.
-	allow_auto_merge: false,
-};
 
 const { values } = parseArgs({ options: { "dry-run": { type: "boolean", default: false }, repo: { type: "string" } } });
 const dryRun = values["dry-run"];
@@ -72,7 +60,7 @@ for (const branch of ["develop", "preview"]) {
 
 // Merge settings
 const repo = rest("GET", api);
-const settings = Object.fromEntries(Object.entries(SETTINGS).filter(([key, value]) => repo[key] !== value));
+const settings = planSettings(repo);
 if (Object.keys(settings).length > 0)
 	change(`change settings: ${Object.keys(settings).join(", ")}`, () => rest("PATCH", api, settings));
 
