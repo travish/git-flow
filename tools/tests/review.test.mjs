@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { describeThreads, newFindings, parseAnswer, parseDiff, summaryComment, toComment } from "../../.github/scripts/review.mjs";
+import { describeThreads, newFindings, outdatedApprovals, parseAnswer, parseDiff, shouldApprove, summaryComment, toComment } from "../../.github/scripts/review.mjs";
 import { copies } from "../embed.mjs";
 
 const DIFF = `diff --git a/src/a.js b/src/a.js
@@ -73,6 +74,35 @@ test("review: the summary counts threads and points at ones that look fixed", ()
 	assert.ok(!text.includes("https://x/2"));
 	assert.match(text, /2 review threads were open/);
 	assert.match(summaryComment({ reviewer: "Ollama", answer: { fixed: [] }, added: 0, threads: [], footer: "abc" }), /No new findings[\s\S]*No review threads were open/);
+});
+
+test("review: approves only without new findings or open threads", () => {
+	const approve = (over) => shouldApprove({ answer: { fixed: [] }, added: 0, threads: [], changed: true, ...over });
+	assert.equal(approve(), true);
+	assert.equal(approve({ added: 1 }), false);
+	assert.equal(approve({ changed: false }), false);
+	assert.equal(approve({ threads: [thread({ resolved: true })] }), true);
+	assert.equal(approve({ threads: [thread({ resolved: true }), thread()] }), false);
+	assert.equal(approve({ threads: [thread({ resolved: true }), thread()], answer: { fixed: [2] } }), true);
+});
+
+test("review: withdraws approvals of older commits, and its own when it finds something", () => {
+	const review = (id, commit_id, reviewer, over) => ({ id, commit_id, state: "APPROVED", user: { login: "github-actions[bot]" }, body: `No open findings.\n\n<sub>${reviewer}</sub>`, ...over });
+	const reviews = [review(1, "old", "Ollama"), review(2, "new", "Ollama"), review(3, "new", "Gemini"), review(4, "old", "x", { user: { login: "travish" } }), review(5, "old", "Ollama", { state: "DISMISSED" })];
+	const ids = (approve) => outdatedApprovals(reviews, { sha: "new", reviewer: "Ollama", approve }).map((r) => r.id);
+	assert.deepEqual([ids(undefined), ids(true), ids(false)], [[1], [1], [1, 2]]);
+});
+
+test("review workflows: reviewers can approve but never merge", () => {
+	const dir = new URL("../../.github/workflows/", import.meta.url);
+	const reviewers = readdirSync(dir).filter((file) => /^shared-.*-review\.yml$/.test(file));
+	assert.equal(reviewers.length, 3);
+	for (const file of reviewers) {
+		const text = readFileSync(new URL(file, dir), "utf8");
+		// Merging needs 'contents: write'.
+		assert.deepEqual(text.match(/^ *(contents|pull-requests): \w+/gm).map((l) => l.trim()), ["contents: read", "pull-requests: write"], file);
+		assert.doesNotMatch(text, /pr merge|\/merge\b|mergePullRequest|AutoMerge|RELEASE_PLEASE_TOKEN/, file);
+	}
 });
 
 test("shared workflows: the scripts in them are identical to the originals", () => {

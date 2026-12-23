@@ -165,7 +165,7 @@ jobs:
           	if (!inDiff) parts.push(`At \`${path}:${finding.line}\`, outside the changed lines.`);
           	parts.push(finding.body.trim());
           	if (has) parts.push(inDiff ? fence(finding.suggestion, "suggestion") : `Suggested code:\n\n${fence(finding.suggestion, "")}`);
-          	parts.push(`<sub>${reviewer}</sub>`);
+          	parts.push(signature(reviewer));
           	const body = parts.join("\n\n");
           	if (!inDiff) return { path: files.has(path) ? path : [...files.keys()][0], subject_type: "file", body };
           	return { path, line: finding.line, side: "RIGHT", ...(first < finding.line && { start_line: first, start_side: "RIGHT" }), body };
@@ -223,6 +223,18 @@ jobs:
           	return lines.join("\n\n");
           }
 
+          /** Approves only when the reviewer found nothing new and every open thread, whoever started it, looks fixed. */
+          export function shouldApprove({ answer, added, threads, changed }) {
+          	return changed && added === 0 && threads.every((t, i) => t.resolved || answer.fixed.includes(i + 1));
+          }
+
+          const signature = (reviewer) => `<sub>${reviewer}</sub>`;
+
+          /** The approvals that no longer hold: any for an older commit, and this reviewer's own if it doesn't approve now. */
+          export function outdatedApprovals(reviews, { sha, reviewer, approve }) {
+          	return reviews.filter((r) => r.state === "APPROVED" && r.user?.login === `${BOT}[bot]` && (r.commit_id !== sha || (approve === false && r.body.endsWith(signature(reviewer)))));
+          }
+
           const env = (name) => process.env[name] ?? "";
           const git = (...args) => execFileSync("git", ["-c", "core.quotePath=false", ...args], { encoding: "utf8", maxBuffer: 1 << 28 });
 
@@ -256,6 +268,31 @@ jobs:
           	}
           }
 
+          const pullPath = () => `repos/${env("GITHUB_REPOSITORY")}/pulls/${env("PR")}`;
+
+          /**
+           * Withdraws approvals that no longer hold, and approves if `approve` is true. An approval is only a sign for people:
+           * this token can't merge, because it can only read the code.
+           */
+          function updateApproval({ sha, reviewer, approve }) {
+          	try {
+          		const reviews = gh(["--paginate", "--slurp", `${pullPath()}/reviews?per_page=100`]).flat();
+          		for (const old of outdatedApprovals(reviews, { sha, reviewer, approve })) {
+          			const message = old.commit_id === sha ? "A newer review has open points." : "The pull request has changed since.";
+          			gh(["--method", "PUT", `${pullPath()}/reviews/${old.id}/dismissals`], { message, event: "DISMISS" });
+          			console.log(`Withdrew the approval of ${old.commit_id.slice(0, 7)}`);
+          		}
+          		if (!approve || reviews.some((r) => r.state === "APPROVED" && r.commit_id === sha && r.body.endsWith(signature(reviewer)))) return;
+          		// Someone may have pushed during the review.
+          		if (gh([pullPath()]).head.sha !== sha) return console.log("Not approved, because the pull request has changed since.");
+          		gh([`${pullPath()}/reviews`], { event: "APPROVE", commit_id: sha, body: `No open findings.\n\n${signature(reviewer)}` });
+          		console.log("Approved");
+          	} catch (error) {
+          		// The findings matter more, so a repository that doesn't allow approvals still gets its review.
+          		console.log(`::warning::Couldn't update the approval: ${error.message.split("\n")[0]}`);
+          	}
+          }
+
           function prepare() {
           	const pr = gh([`repos/${env("GITHUB_REPOSITORY")}/pulls/${env("PR")}`]);
           	rmSync(".review", { recursive: true, force: true });
@@ -264,6 +301,7 @@ jobs:
           	writeFileSync(".review/change.diff", diff());
           	const threads = readThreads();
           	writeFileSync(".review/threads.md", describeThreads(threads));
+          	updateApproval({ sha: git("rev-parse", "HEAD").trim(), reviewer: env("REVIEWER") });
           	appendFileSync(env("GITHUB_OUTPUT"), `schema=${JSON.stringify(SCHEMA)}\nprompt<<END_OF_PROMPT\n${PROMPT}\nEND_OF_PROMPT\n`);
           	console.log(`${git("diff", "--stat", `origin/${env("BASE")}...HEAD`)}\n${threads.length} earlier threads`);
           }
@@ -299,6 +337,7 @@ jobs:
           	const footer = [env("MODEL") && `\`${env("MODEL")}\``, sha.slice(0, 7)].filter(Boolean).join(" · ");
           	const answer = parseAnswer(text);
           	if (!answer) {
+          		updateApproval({ sha, reviewer, approve: false });
           		let raw = "";
           		try {
           			raw = JSON.parse(text).result ?? "";
@@ -314,6 +353,7 @@ jobs:
           	const findings = files.size === 0 ? [] : newFindings(answer.findings, threads).sort((a, b) => LEVELS.indexOf(a.severity) - LEVELS.indexOf(b.severity));
           	postFindings(findings.map((f) => toComment(f, files, reviewer)), reviewer, sha);
           	postSummary(summaryComment({ reviewer, answer, added: findings.length, threads, footer }), reviewer);
+          	updateApproval({ sha, reviewer, approve: shouldApprove({ answer, added: findings.length, threads, changed: files.size > 0 }) });
           }
 
           if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
