@@ -206,7 +206,7 @@ Runs on `main`.
 Gets an urgent fix into `main` without releasing what is waiting in `preview`. See [Hotfixes](#hotfixes).
 
 * **Trigger:** A PR from a `hotfix/` branch into `main`.
-* **While it is open:** Checks that it would release only the fix, and has Claude review it.
+* **While it is open:** Checks that it would release only the fix, as a patch version, and has Claude review it.
 * **When it is merged:** Opens a Release PR for the fix alone.
 * **Secrets:** `RELEASE_PLEASE_TOKEN` and `CLAUDE_CODE_OAUTH_TOKEN`
 

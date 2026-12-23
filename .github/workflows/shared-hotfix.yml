@@ -34,6 +34,9 @@ jobs:
           persist-credentials: false
 
       - name: Check the commits
+        env:
+          # GitHub puts the title in the merge commit, so release-please reads it too.
+          TITLE: ${{ github.event.pull_request.title }}
         run: |
           for branch in preview develop; do
             extra=$(comm -12 <(git rev-list origin/main..HEAD | sort) <(git rev-list "origin/main..origin/$branch" | sort) | wc -l)
@@ -42,7 +45,12 @@ jobs:
               exit 1
             fi
           done
-          if ! git log --no-merges --format=%s origin/main..HEAD | grep -qE '^(fix|feat|perf|revert)(\([^)]*\))?!?: '; then
+          if { echo "$TITLE"; git log --no-merges --format=%B origin/main..HEAD; } |
+            grep -E '^feat(ure)?(\([^)]*\))?: |^[a-z]+(\([^)]*\))?!: |^BREAKING[ -]CHANGE: |^Release-As: '; then
+            echo "::error::The title or a commit has the line above, which releases more than a patch version. A hotfix is for fixes only; anything else goes through 'preview'."
+            exit 1
+          fi
+          if ! git log --no-merges --format=%s origin/main..HEAD | grep -qE '^(fix|perf|revert)(\([^)]*\))?: '; then
             echo "::error::No commit here creates a release. Give the fix a message that starts with 'fix: '."
             exit 1
           fi
