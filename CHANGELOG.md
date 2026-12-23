@@ -6,7 +6,6 @@
 ### Features
 
 * report project health and warn before the Claude token expires ([39bcb86](https://github.com/travish/git-flow/commit/39bcb863e0291e32f73f18858df81d76f6f670ad))
-* report project health and warn before the Claude token expires ([#181](https://github.com/travish/git-flow/issues/181)) ([624c738](https://github.com/travish/git-flow/commit/624c73839d3718cfcf996779fc1bb3fe25888828))
 
 ## [4.5.0](https://github.com/travish/git-flow/compare/4.4.0...4.5.0) (2026-12-23)
 
