@@ -6,7 +6,8 @@ const NAMES = /uses: (?:\.|travish\/git-flow)\/\.github\/workflows\/(shared-[\w-
 /** The shared workflows that `text` calls, in a project or in git-flow itself. */
 const sharedCalls = (text) => [...text.matchAll(NAMES)].map((m) => m[1]);
 
-const secretsIn = (text) => [...new Set([...text.matchAll(/secrets\.(\w+)/g)].map((m) => m[1]))];
+/** The names of the secrets that a workflow uses. */
+export const secretsIn = (text) => [...new Set([...text.matchAll(/secrets\.(\w+)/g)].map((m) => m[1]))];
 
 // Git for Windows can check files out with other line endings than they have in the repository.
 const unix = (text) => text.replace(/\r\n/g, "\n");
