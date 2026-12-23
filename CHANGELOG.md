@@ -6,7 +6,6 @@
 ### Bug Fixes
 
 * use Gemini 4 Hydrogen for Gemini reviews by default ([c6d0c2d](https://github.com/travish/git-flow/commit/c6d0c2db0e2d54c51eaa23508bd6d6688e878f3b))
-* use Gemini 4 Hydrogen for Gemini reviews by default ([#163](https://github.com/travish/git-flow/issues/163)) ([1f822e9](https://github.com/travish/git-flow/commit/1f822e9ce5bb517b59b2ccf59329032b2ae4626c))
 
 ## [4.3.0](https://github.com/travish/git-flow/compare/4.2.0...4.3.0) (2026-12-23)
 
