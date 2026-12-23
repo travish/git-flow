@@ -21,8 +21,9 @@ export function needsAttention(from, to) {
 /**
  * Works out the changes for a project. `project` and `template` map file names to the text of the
  * workflows in the project, and in git-flow at `version`. `add` names workflows the project should get.
+ * With `addIfMissing`, the ones it already has are left alone instead of refused.
  */
-export function planUpdate({ project, template, version, add = [] }) {
+export function planUpdate({ project, template, version, add = [], addIfMissing = false }) {
 	const from = new Set();
 	const moved = {};
 	const removed = [];
@@ -48,6 +49,7 @@ export function planUpdate({ project, template, version, add = [] }) {
 	const added = {};
 	for (const name of add) {
 		const file = name.endsWith(".yml") ? name : `${name}.yml`;
+		if (addIfMissing && !missing.includes(file) && sharedCalls(template[file] ?? "").length > 0) continue;
 		if (!missing.includes(file))
 			throw new Error(`Can't add '${file}'. Missing from the project: ${missing.join(", ") || "nothing"}.`);
 		if (file in project) throw new Error(`Can't add '${file}', because the project has another file with that name.`);

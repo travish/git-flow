@@ -31,6 +31,7 @@ const api = `repos/${slug}`;
 const releaseBranch = `release-please--branches--preview--components--${repo.name}`;
 const id = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
 const summary = `rehearse release ${id}`;
+const older = `rehearse an older change ${id}`;
 const started = Date.now();
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -61,6 +62,9 @@ const sha = (branch) => rest("GET", `${api}/git/ref/heads/${branch}`).object.sha
 const branchExists = (branch) => rest("GET", `${api}/git/matching-refs/heads/${branch}`).some((r) => r.ref === `refs/heads/${branch}`);
 const file = (path, ref) => Buffer.from(rest("GET", `${api}/contents/${path}?ref=${ref}`).content, "base64").toString("utf8");
 const openPr = (head, base) => rest("GET", `${api}/pulls?state=open&head=${repo.owner}:${head}&base=${base}`)[0];
+
+/** The first problem with release notes that should list both changes once. */
+const badNotes = (notes) => [summary, older].flatMap((change) => noteProblems(notes, change))[0];
 
 /** Waits for a workflow run on a commit, and fails if the run did. */
 async function workflow(name, event, headSha) {
@@ -112,6 +116,10 @@ async function rehearse() {
 		}
 		pinWorkflows(dir, ref);
 		appendFileSync(join(dir, "rehearsals.md"), `- ${id}\n`);
+		// Older than the last release, as on a branch that was started before it. release-please skips such commits.
+		process.env.GIT_COMMITTER_DATE = "2020-01-01T00:00:00Z";
+		git(dir, "commit", "--quiet", "--allow-empty", "--message", `fix: ${older}`);
+		delete process.env.GIT_COMMITTER_DATE;
 		git(dir, "add", "--all");
 		git(dir, "commit", "--quiet", "--message", `feat: ${summary}`);
 		git(dir, "push", "--quiet", "origin", branch);
@@ -124,7 +132,7 @@ async function rehearse() {
 	await Promise.all([workflow("build-release", "push", mergeSha), workflow("delete-merged-branch", "pull_request", featureSha)]);
 	check(!branchExists(branch), `'${branch}' was not deleted after its merge.`);
 
-	// 2. The release PR targets `main` and lists the feature once.
+	// 2. The release PR targets `main` and lists both changes once.
 	const release = openPr(releaseBranch, "main");
 	check(release, "No release PR into 'main' was opened.");
 	check(release.title.endsWith(` ${version}`), `Expected a release PR for ${version}, got '${release.title}'.`);
@@ -132,7 +140,7 @@ async function rehearse() {
 		["release PR", release.body],
 		["CHANGELOG.md", file("CHANGELOG.md", releaseBranch)],
 	])
-		check(noteProblems(notes, summary).length === 0, `${where}: ${noteProblems(notes, summary)}`);
+		check(!badNotes(notes), `${where}: ${badNotes(notes)}`);
 	log(`release PR #${release.number} is correct`);
 	const { headSha } = await merge(release.number);
 	await Promise.all([workflow("publish-release", "pull_request", headSha), workflow("sync-release", "pull_request", headSha)]);
@@ -140,7 +148,7 @@ async function rehearse() {
 	// 3. The release is published and the branches agree.
 	const published = rest("GET", `${api}/releases/tags/${version}`);
 	check(!published.draft, `Release ${version} is still a draft.`);
-	check(noteProblems(published.body, summary).length === 0, `Release notes: ${noteProblems(published.body, summary)}`);
+	check(!badNotes(published.body), `Release notes: ${badNotes(published.body)}`);
 	check(JSON.parse(file("package.json", "main")).version === version, `package.json on 'main' is not at ${version}.`);
 	check(sha("preview") === sha("main"), "'preview' was not fast-forwarded to 'main'.");
 	log(`published ${version}`);
