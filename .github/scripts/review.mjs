@@ -3,13 +3,14 @@
 // Usage: node review.mjs prepare             writes .review/ and the prompt and schema outputs
 //        node review.mjs post <result.json>  posts the findings
 // Both need GH_TOKEN, GITHUB_REPOSITORY, PR, BASE, REVIEWER (such as "Ollama") and a checkout of the PR's
-// head with its history. The reviewing model never gets a token: it reads .review/ and answers in the schema.
+// head with its history. BOT is the account that GH_TOKEN belongs to, if it isn't github-actions.
+//
+// The reviewing model never gets a token: it reads .review/ and answers in the schema.
 
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const BOT = "github-actions";
 const LEVELS = ["high", "medium", "low"];
 
 export const SCHEMA = {
@@ -171,10 +172,11 @@ export function shouldApprove({ answer, added, threads, changed }) {
 }
 
 const signature = (reviewer) => `<sub>${reviewer}</sub>`;
+const APPROVAL = "No open findings.";
 
 /** The approvals that no longer hold: any for an older commit, and this reviewer's own if it doesn't approve now. */
 export function outdatedApprovals(reviews, { sha, reviewer, approve }) {
-	return reviews.filter((r) => r.state === "APPROVED" && r.user?.login === `${BOT}[bot]` && (r.commit_id !== sha || (approve === false && r.body.endsWith(signature(reviewer)))));
+	return reviews.filter((r) => r.state === "APPROVED" && r.user?.type === "Bot" && r.body.startsWith(APPROVAL) && (r.commit_id !== sha || (approve === false && r.body.endsWith(signature(reviewer)))));
 }
 
 const env = (name) => process.env[name] ?? "";
@@ -224,11 +226,11 @@ function updateApproval({ sha, reviewer, approve }) {
 		for (const old of outdatedApprovals(reviews, { sha, reviewer, approve })) {
 			const message = old.commit_id === sha ? "A newer review has open points." : "The pull request has changed since.";
 			gh(["--method", "PUT", `${pullPath()}/reviews/${old.id}/dismissals`], { message, event: "DISMISS" });
-			console.log(`Withdrew the approval of ${old.commit_id.slice(0, 7)}`);
+			console.log(`Withdrew the approval of ${old.commit_id.slice(0, 7)} by ${old.user.login}`);
 		}
 		if (!approve || reviews.some((r) => r.state === "APPROVED" && r.commit_id === sha && r.body.endsWith(signature(reviewer)))) return;
-		gh([`${pullPath()}/reviews`], { event: "APPROVE", commit_id: sha, body: `No open findings.\n\n${signature(reviewer)}` });
-		console.log("Approved");
+		gh([`${pullPath()}/reviews`], { event: "APPROVE", commit_id: sha, body: `${APPROVAL}\n\n${signature(reviewer)}` });
+		console.log(`Approved as ${env("BOT") || "github-actions"}`);
 	} catch (error) {
 		// The findings matter more, so a repository that doesn't allow approvals still gets its review.
 		console.log(`::warning::Couldn't update the approval: ${error.message.split("\n")[0]}`);
@@ -267,7 +269,7 @@ function postFindings(comments, reviewer, sha) {
 function postSummary(body, reviewer) {
 	const issues = `repos/${env("GITHUB_REPOSITORY")}/issues`;
 	const comments = gh(["--paginate", "--slurp", `${issues}/${env("PR")}/comments?per_page=100`]).flat();
-	const mine = comments.find((c) => c.user?.login === `${BOT}[bot]` && c.body.startsWith(`## ${reviewer} Review`));
+	const mine = comments.find((c) => c.user?.login === `${env("BOT") || "github-actions"}[bot]` && c.body.startsWith(`## ${reviewer} Review`));
 	const result = mine ? gh(["--method", "PATCH", `${issues}/comments/${mine.id}`], { body }) : gh([`${issues}/${env("PR")}/comments`], { body });
 	console.log(result.html_url);
 }

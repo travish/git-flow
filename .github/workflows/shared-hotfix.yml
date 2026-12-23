@@ -9,6 +9,8 @@ on:
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN:
         required: false
+      CLAUDE_REVIEWER_KEY:
+        required: false
       RELEASE_PLEASE_TOKEN:
         required: false
 
@@ -65,6 +67,7 @@ jobs:
     uses: ./.github/workflows/shared-claude-review.yml
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      CLAUDE_REVIEWER_KEY: ${{ secrets.CLAUDE_REVIEWER_KEY }}
 
   # --------------------------------------------------------------------------------------------------------------------
   # Job: release

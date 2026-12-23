@@ -104,6 +104,29 @@ Reviews use `gemini-4-hydrogen`. To use another [model](https://ai.google.dev/ge
 gh variable set GEMINI_REVIEW_MODEL --body "<model>"
 ```
 
+### Reviewer names (optional)
+
+Without this, every reviewer posts as `github-actions`, and GitHub only counts the latest approval of an account. Give each one its own private GitHub App to get its own name, avatar and approval. An app works for all your repositories, so create it only once.
+
+1. Create the app. Open this address with your user name and `claude`, `ollama` or `gemini` filled in. It asks only for write access to pull requests, which isn't enough to merge:
+
+   ```text
+   https://github.com/settings/apps/new?name=<you>-claude-review&url=https://github.com/<you>&public=false&webhook_active=false&pull_requests=write
+   ```
+
+2. On the app's page, copy the **Client ID**, upload a logo, and select **Generate a private key**, which downloads a file.
+3. Under **Install App**, install it on the repositories it reviews.
+4. In each of those repositories, save both values. Use `OLLAMA_` or `GEMINI_` for the others:
+
+   ```bash
+   gh variable set CLAUDE_REVIEWER_ID --body "<client ID>"
+   gh secret set CLAUDE_REVIEWER_KEY < <downloaded file>.pem
+   ```
+
+5. Delete the downloaded file. You can generate another key at any time.
+
+If the app can't sign in, the review is posted as `github-actions`.
+
 ### Repository settings
 
 `node scripts/setup-repo.mjs` applies these. Add `--dry-run` to see the changes first. It is safe to run again.
@@ -250,8 +273,8 @@ A finding about lines the PR doesn't change is attached to a file instead, and s
 Claude, Ollama and Gemini approve a PR when they find nothing new and every open thread looks fixed. You still resolve the threads and merge.
 
 * **After a push:** The next Claude review withdraws all approvals of older commits. Add the label again to get a new one from Ollama or Gemini.
-* **One entry:** GitHub shows all three as `github-actions`, so open the approval to see who gave it.
-* **No merging:** The reviewers can only read the code, auto-merge is off, and no rule asks for an approval. An approval therefore never merges or unblocks anything.
+* **Names:** Each reviewer has its own entry once it has its [own GitHub App](#reviewer-names-optional). Until then they share `github-actions`, which shows only the latest approval.
+* **No merging:** The reviewers and their apps have no write access to the code, auto-merge is off, and no rule asks for an approval. An approval therefore never merges or unblocks anything.
 * **Copilot:** Only comments unless you turn on **Allow Copilot to approve pull requests** in the repository's settings, under Copilot → Code review. Leave **Allow Copilot approvals to count toward merge requirements** off.
 
 ### `ollama-review.yml` (The Second Opinion)

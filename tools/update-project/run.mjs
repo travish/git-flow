@@ -18,7 +18,7 @@ import { hasSharedWorkflows } from "../../scripts/init-project.mjs";
 import { gh, parseRepo, rest } from "../../scripts/lib/github.mjs";
 import { git } from "../lib/git.mjs";
 import { waitForChecks } from "./checks.mjs";
-import { needsAttention, planUpdate } from "./plan.mjs";
+import { needsAttention, planUpdate, setVersion } from "./plan.mjs";
 
 const TEMPLATE = "travish/git-flow";
 const WORKFLOWS = ".github/workflows";
@@ -29,6 +29,29 @@ const WAIT_MINUTES = 20;
 function readWorkflows(root) {
 	const files = readdirSync(join(root, WORKFLOWS)).filter((file) => /\.ya?ml$/.test(file));
 	return Object.fromEntries(files.map((file) => [file, readFileSync(join(root, WORKFLOWS, file), "utf8")]));
+}
+
+const templates = new Map();
+
+/** The workflows of git-flow at `version`. */
+function readTemplate(version) {
+	if (!templates.has(version)) {
+		const temp = mkdtempSync(join(tmpdir(), "update-project-"));
+		try {
+			const dir = join(temp, "template");
+			gh(["repo", "clone", TEMPLATE, dir, "--", "--quiet", "--depth", "1", "--branch", version]);
+			templates.set(version, readWorkflows(dir));
+		} finally {
+			rmSync(temp, { recursive: true, force: true });
+		}
+	}
+	return templates.get(version);
+}
+
+/** Like readTemplate, for the versions a project uses now. One that isn't a release, such as a commit, is left out. */
+function readPrevious(project) {
+	const versions = new Set(Object.values(project).flatMap((text) => [...setVersion(text, "").from]));
+	return Object.fromEntries([...versions].filter((v) => /^\d+\.\d+\.\d+$/.test(v)).map((v) => [v, readTemplate(v)]));
 }
 
 /** Opens the update for one project, or completes the open one. Returns the address of its pull request, or null when there is none. */
@@ -43,7 +66,8 @@ function update({ slug, version, template, skip, dryRun }) {
 	try {
 		const dir = join(temp, "project");
 		gh(["repo", "clone", slug, dir, "--", "--quiet", "--depth", "1", "--branch", open ? branch : "preview"]);
-		const plan = planUpdate({ project: readWorkflows(dir), template, version, skip });
+		const project = readWorkflows(dir);
+		const plan = planUpdate({ project, template, version, previous: readPrevious(project), skip });
 		if (plan.from.size === 0) throw new Error(`${slug} doesn't call git-flow's shared workflows on '${open ? branch : "preview"}'.`);
 
 		const old = [...plan.from].filter((v) => v !== version).join(", ");
@@ -51,8 +75,11 @@ function update({ slug, version, template, skip, dryRun }) {
 		const lines = [];
 		if (old) lines.push(`Moves the shared workflows from ${old} to ${version}.`);
 		if (added.length > 0) lines.push(`Adds ${added.join(", ")}.`);
-		if (plan.secrets.length > 0) lines.push(`The added workflows use these secrets: ${plan.secrets.join(", ")}.`);
+		const refreshed = Object.keys(plan.refreshed);
+		if (refreshed.length > 0) lines.push(`Updates ${refreshed.join(", ")} to git-flow's new version of the file.`);
+		if (plan.secrets.length > 0) lines.push(`The new files use these secrets: ${plan.secrets.join(", ")}.`);
 		if (plan.removed.length > 0) lines.push(`Removes ${plan.removed.join(", ")}, because git-flow ${version} doesn't have what it calls.`);
+		if (plan.byHand.length > 0 && lines.length > 0) lines.push(`These files have changes of your own, so add their new secrets by hand: ${plan.byHand.join("; ")}.`);
 
 		const complete = open ? `${slug}: already open and complete: ${open.html_url}` : `${slug} already uses git-flow ${version}.`;
 		console.log(lines.length > 0 ? `${slug}:\n  ${lines.join("\n  ")}` : complete);
@@ -61,7 +88,7 @@ function update({ slug, version, template, skip, dryRun }) {
 		for (const pr of updates.filter((u) => u !== open)) console.log(`  An update to another version is still open: ${pr.html_url}`);
 		if (dryRun || lines.length === 0) return open?.html_url ?? null;
 
-		for (const [file, text] of Object.entries({ ...plan.moved, ...plan.added })) writeFileSync(join(dir, WORKFLOWS, file), text);
+		for (const [file, text] of Object.entries({ ...plan.moved, ...plan.refreshed, ...plan.added })) writeFileSync(join(dir, WORKFLOWS, file), text);
 		for (const file of plan.removed) rmSync(join(dir, WORKFLOWS, file));
 		const title = old ? `ci: move git-flow to ${version}` : "ci: add git-flow workflows";
 		if (!open) git(dir, "switch", "--quiet", "--create", branch);
@@ -94,15 +121,7 @@ async function main({ repo, all, to, skip, "dry-run": dryRun, "no-wait": noWait 
 	if (!/^\d+\.\d+\.\d+$/.test(version) || !hasSharedWorkflows(version))
 		throw new Error(`'${version}' is not a git-flow release with shared workflows.`);
 
-	const temp = mkdtempSync(join(tmpdir(), "update-project-"));
-	let template;
-	try {
-		const dir = join(temp, "template");
-		gh(["repo", "clone", TEMPLATE, dir, "--", "--quiet", "--depth", "1", "--branch", version]);
-		template = readWorkflows(dir);
-	} finally {
-		rmSync(temp, { recursive: true, force: true });
-	}
+	const template = readTemplate(version);
 
 	const results = [];
 	for (const slug of slugs) {

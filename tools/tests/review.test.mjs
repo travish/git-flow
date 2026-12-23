@@ -87,10 +87,11 @@ test("review: approves only without new findings or open threads", () => {
 });
 
 test("review: withdraws approvals of older commits, and its own when it finds something", () => {
-	const review = (id, commit_id, reviewer, over) => ({ id, commit_id, state: "APPROVED", user: { login: "github-actions[bot]" }, body: `No open findings.\n\n<sub>${reviewer}</sub>`, ...over });
-	const reviews = [review(1, "old", "Ollama"), review(2, "new", "Ollama"), review(3, "new", "Gemini"), review(4, "old", "x", { user: { login: "travish" } }), review(5, "old", "Ollama", { state: "DISMISSED" })];
+	const review = (id, commit_id, reviewer, over) => ({ id, commit_id, state: "APPROVED", user: { login: `${reviewer}[bot]`, type: "Bot" }, body: `No open findings.\n\n<sub>${reviewer}</sub>`, ...over });
+	const reviews = [review(1, "old", "Ollama"), review(2, "new", "Ollama"), review(3, "new", "Gemini"), review(4, "old", "x", { user: { login: "travish", type: "User" } }), review(5, "old", "Ollama", { state: "DISMISSED" }), review(6, "old", "x", { body: "Approved by another app" })];
 	const ids = (approve) => outdatedApprovals(reviews, { sha: "new", reviewer: "Ollama", approve }).map((r) => r.id);
-	assert.deepEqual([ids(undefined), ids(true), ids(false)], [[1], [1], [1, 2]]);
+	reviews.push(review(7, "old", "Gemini"));
+	assert.deepEqual([ids(undefined), ids(true), ids(false)], [[1, 7], [1, 7], [1, 2, 7]]);
 });
 
 test("review workflows: reviewers can approve but never merge", () => {
@@ -101,6 +102,8 @@ test("review workflows: reviewers can approve but never merge", () => {
 		const text = readFileSync(new URL(file, dir), "utf8");
 		// Merging needs 'contents: write'.
 		assert.deepEqual(text.match(/^ *(contents|pull-requests): \w+/gm).map((l) => l.trim()), ["contents: read", "pull-requests: write"], file);
+		// The reviewer's own GitHub App may not get more either.
+		assert.deepEqual(text.match(/^ *permission-[\w-]+: \w+/gm).map((l) => l.trim()), ["permission-pull-requests: write"], file);
 		assert.doesNotMatch(text, /pr merge|\/merge\b|mergePullRequest|AutoMerge|RELEASE_PLEASE_TOKEN/, file);
 	}
 });

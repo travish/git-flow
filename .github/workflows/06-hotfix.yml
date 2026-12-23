@@ -17,4 +17,5 @@ jobs:
     uses: ./.github/workflows/shared-hotfix.yml
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      CLAUDE_REVIEWER_KEY: ${{ secrets.CLAUDE_REVIEWER_KEY }}
       RELEASE_PLEASE_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
