@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { assertSandbox, nextMinor, noteProblems } from "../rehearsal/checks.mjs";
+import { assertSandbox, nextMinor, nextPatch, noteProblems } from "../rehearsal/checks.mjs";
 
 test("rehearsal: only runs against a sandbox", () => {
 	assertSandbox({ owner: "travish", name: "git-flow-sandbox" });
@@ -11,6 +11,11 @@ test("rehearsal: only runs against a sandbox", () => {
 test("rehearsal: a feature bumps the minor version", () => {
 	assert.equal(nextMinor("0.1.0"), "0.2.0");
 	assert.equal(nextMinor("1.9.3"), "1.10.0");
+});
+
+test("rehearsal: a hotfix bumps the patch version", () => {
+	assert.equal(nextPatch("1.10.0"), "1.10.1");
+	assert.equal(nextPatch("1.9.9"), "1.9.10");
 });
 
 test("rehearsal: notes must mention the change exactly once", () => {

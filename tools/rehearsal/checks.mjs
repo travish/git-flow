@@ -12,6 +12,12 @@ export function nextMinor(version) {
 	return `${major}.${minor + 1}.0`;
 }
 
+/** The version release-please should pick for a hotfix. */
+export function nextPatch(version) {
+	const [major, minor, patch] = version.split(".").map(Number);
+	return `${major}.${minor}.${patch + 1}`;
+}
+
 /** Lists what is wrong with release notes that should mention `summary` once. */
 export function noteProblems(notes, summary) {
 	const count = notes.split("\n").filter((line) => line.startsWith("* ") && line.includes(summary)).length;

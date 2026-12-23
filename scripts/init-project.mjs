@@ -55,9 +55,9 @@ export function pinWorkflows(root, ref) {
 }
 
 /** Checks on GitHub that `ref` of the template has shared workflows to call. */
-export function hasSharedWorkflows(ref) {
+export function hasSharedWorkflows(ref, file = "shared-build-release.yml") {
 	try {
-		return Boolean(rest("GET", `repos/${TEMPLATE}/contents/.github/workflows/shared-build-release.yml?ref=${ref}`));
+		return Boolean(rest("GET", `repos/${TEMPLATE}/contents/.github/workflows/${file}?ref=${ref}`));
 	} catch (error) {
 		if (error.status === 404 || error.status === 422) return false;
 		throw error;
