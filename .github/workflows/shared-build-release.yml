@@ -38,6 +38,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # Pushes as the owner of the token. GitHub holds back the checks on what github-actions pushes.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           fetch-depth: 0
 
       - name: Fetch Tags
@@ -279,8 +281,9 @@ jobs:
           git checkout -B release-notes "origin/$RELEASE_BRANCH"
           node "$RUNNER_TEMP/dedupe.mjs" "$RUNNER_TEMP/merges.txt" CHANGELOG.md
           if ! git diff --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            # The author of release-please's commit, which is the owner of the release token.
+            git config user.name "$(git show -s --format=%an)"
+            git config user.email "$(git show -s --format=%ae)"
             git commit -am "chore: remove duplicate changelog entries"
             git push origin "HEAD:$RELEASE_BRANCH"
           fi

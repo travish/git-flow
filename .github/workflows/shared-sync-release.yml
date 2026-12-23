@@ -168,8 +168,9 @@ jobs:
             exit 0
           fi
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Whoever merged the Release PR of the hotfix.
+          git config user.name "$(git show -s --format=%an origin/main)"
+          git config user.email "$(git show -s --format=%ae origin/main)"
           git checkout -B sync-preview origin/preview
           if git merge --no-ff -m "chore: sync hotfix $VERSION to preview" origin/main; then
             git push origin HEAD:refs/heads/preview
