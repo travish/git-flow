@@ -7,6 +7,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 import { parseDiff } from "../../.github/scripts/review.mjs";
+import { git } from "../lib/git.mjs";
 import { CASES } from "../reviewer-test/cases.mjs";
 import { checkOut, parseModel } from "../reviewer-test/review.mjs";
 import { locate, score, summarize } from "../reviewer-test/score.mjs";
@@ -158,8 +159,8 @@ test("reviewer test: the pull requests pass their own tests, and name no bug", (
 
 test("reviewer test: every place is in the pull request, and every bug touches its diff", () => {
 	for (const [name, { bugs, traps }] of Object.entries(CASES)) {
-		const { read } = checkedOut(name);
-		const files = parseDiff(read(".review/change.diff"));
+		const { dir, read } = checkedOut(name);
+		const files = parseDiff(git(dir, "diff", "main...HEAD"));
 		for (const { id, at } of [...bugs, ...traps]) assert.ok(locate(at, read).some(({ path, lines: at }) => files.get(path)?.some(([from, to]) => at.some((line) => line >= from && line <= to))), id);
 	}
 });

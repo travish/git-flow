@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { createTools, review, send } from "../../.github/scripts/gemini.mjs";
-import { describeThreads, parseAnswer, PROMPT, SCHEMA } from "../../.github/scripts/review.mjs";
+import { describeThreads, numberDiff, parseAnswer, PROMPT, SCHEMA } from "../../.github/scripts/review.mjs";
 import { git } from "../lib/git.mjs";
 import { CASES } from "./cases.mjs";
 import { score } from "./score.mjs";
@@ -39,7 +39,7 @@ export function checkOut(name, dir) {
 	git(dir, "commit", "--quiet", "--message", title);
 	mkdirSync(join(dir, ".review"));
 	writeFileSync(join(dir, ".review/description.md"), `${title}\n\n${body}\n`);
-	writeFileSync(join(dir, ".review/change.diff"), git(dir, "diff", "--no-ext-diff", "--no-color", "main...HEAD"));
+	writeFileSync(join(dir, ".review/change.diff"), numberDiff(git(dir, "diff", "--no-ext-diff", "--no-color", "main...HEAD")));
 	writeFileSync(join(dir, ".review/threads.md"), describeThreads([]));
 }
 
