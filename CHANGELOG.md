@@ -7,7 +7,6 @@
 
 * author the merge of a hotfix into preview as its owner ([e6f77bd](https://github.com/travish/git-flow/commit/e6f77bddfdb188335da8c15d95de3279b2e35237))
 * start the checks of release PRs without approval ([a872a01](https://github.com/travish/git-flow/commit/a872a013f377f4b342129ca229d4520ef6659981))
-* start the checks of release PRs without approval ([#187](https://github.com/travish/git-flow/issues/187)) ([611c42e](https://github.com/travish/git-flow/commit/611c42e1cd09592c02033308979c54216c3d2cd5))
 
 ## [4.7.0](https://github.com/travish/git-flow/compare/4.6.0...4.7.0) (2026-12-23)
 
