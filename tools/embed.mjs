@@ -7,23 +7,28 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const GITHUB = fileURLToPath(new URL("../.github/", import.meta.url));
-const COPIES = [
-	["dedupe-changelog.mjs", "DEDUPE_SCRIPT", ["shared-build-release.yml"]],
-	["review.mjs", "REVIEW_SCRIPT", ["shared-claude-review.yml", "shared-ollama-review.yml"]],
-];
+const SCRIPTS = { DEDUPE_SCRIPT: "dedupe-changelog.mjs", REVIEW_SCRIPT: "review.mjs", GEMINI_SCRIPT: "gemini.mjs" };
+const COPIES = {
+	"shared-build-release.yml": ["DEDUPE_SCRIPT"],
+	"shared-claude-review.yml": ["REVIEW_SCRIPT"],
+	"shared-gemini-review.yml": ["REVIEW_SCRIPT", "GEMINI_SCRIPT"],
+	"shared-ollama-review.yml": ["REVIEW_SCRIPT"],
+};
 
-/** Returns [workflow path, its text now, its text with the current script] for every copy. */
+/** Returns [workflow path, its text now, its text with the current scripts] for every workflow. */
 export function copies() {
-	return COPIES.flatMap(([script, marker, workflows]) => {
-		const lines = readFileSync(`${GITHUB}scripts/${script}`, "utf8").trimEnd().split(/\r?\n/);
-		const code = lines.map((line) => (line ? `          ${line}\n` : "\n")).join("");
-		return workflows.map((name) => {
-			const path = `${GITHUB}workflows/${name}`;
-			const text = readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+	return Object.entries(COPIES).map(([name, markers]) => {
+		const path = `${GITHUB}workflows/${name}`;
+		const text = readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+		let updated = text;
+		for (const marker of markers) {
+			const lines = readFileSync(`${GITHUB}scripts/${SCRIPTS[marker]}`, "utf8").trimEnd().split(/\r?\n/);
+			const code = lines.map((line) => (line ? `          ${line}\n` : "\n")).join("");
 			const parts = new RegExp(`(<<'${marker}'\\n)[\\s\\S]*?( {10}${marker}\\n)`);
-			if (!parts.test(text)) throw new Error(`${name} has no ${marker} block.`);
-			return [path, text, text.replace(parts, (_, start, end) => start + code + end)];
-		});
+			if (!parts.test(updated)) throw new Error(`${name} has no ${marker} block.`);
+			updated = updated.replace(parts, (_, start, end) => start + code + end);
+		}
+		return [path, text, updated];
 	});
 }
 
