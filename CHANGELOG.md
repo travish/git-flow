@@ -9,7 +9,6 @@
 * give each reviewer its own name and avatar ([5799fcb](https://github.com/travish/git-flow/commit/5799fcb3c141f21482295708641b8e3b997f3250))
 * keep auto-merge off and document approvals ([635830e](https://github.com/travish/git-flow/commit/635830eadf5eb5d5f2701b50f5ea08e4d9447eed))
 * let reviewers approve pull requests ([71a8cc4](https://github.com/travish/git-flow/commit/71a8cc478637179453b7185b53c16975d447831e))
-* let reviewers approve under their own names ([#178](https://github.com/travish/git-flow/issues/178)) ([cfd7681](https://github.com/travish/git-flow/commit/cfd7681017b8d9d8037ce701a3157539576d1aa6))
 
 
 ### Bug Fixes
