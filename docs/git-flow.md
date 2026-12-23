@@ -88,6 +88,22 @@ Reviews use `glm-5.4`. To use another [cloud model](https://ollama.com/search?c=
 gh variable set OLLAMA_REVIEW_MODEL --body "<model>"
 ```
 
+### Gemini key (optional)
+
+`gemini-review.yml` also runs only when you ask for it. Create a key in [Google AI Studio](https://aistudio.google.com/apikey) and save it:
+
+```bash
+gh secret set GEMINI_API_KEY
+```
+
+**Use a key from a project with billing turned on for private code.** Google may use what you send on the free tier to improve its products, but not what you send on the paid tier.
+
+Reviews use `gemini-3.8-flash`. To use another [model](https://ai.google.dev/gemini-api/docs/models):
+
+```bash
+gh variable set GEMINI_REVIEW_MODEL --body "<model>"
+```
+
 ### Repository settings
 
 `node scripts/setup-repo.mjs` applies these. Add `--dry-run` to see the changes first. It is safe to run again.
@@ -225,6 +241,13 @@ A finding about lines the PR doesn't change is attached to a file instead, and s
 * **Action:** An Ollama Cloud model reviews the change and starts [review threads](#working-through-a-review), as Claude does. The label is then removed, so add it again for another review.
 * **Limits:** The model can only read files. Forks are skipped.
 * **Note:** The code is sent to Ollama, and each review uses your Ollama credits.
+
+### `gemini-review.yml` (The Third Opinion)
+
+* **Trigger:** You add the `gemini-review` label to a PR into `preview`.
+* **Action:** A Gemini model reviews the change and starts [review threads](#working-through-a-review). The label is then removed, so add it again for another review.
+* **Secrets:** `GEMINI_API_KEY`
+* **Note:** The code is sent to Google, and each review is billed to your Gemini API project.
 
 ---
 
