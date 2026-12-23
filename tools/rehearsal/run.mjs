@@ -109,14 +109,24 @@ function commitLine(dir, file, message) {
 	git(dir, "commit", "--quiet", "--message", message);
 }
 
-/** Checks an open release PR: its version, and that its notes list `changes` once each and `others` not at all. */
-function checkRelease(release, head, version, changes, others = []) {
+/** Checks an open release PR: its version, that its notes list `changes` once each and `others` not at all, and its commits. */
+async function checkRelease(release, head, version, changes, others = []) {
 	check(release, "No release PR into 'main' was opened.");
 	check(release.title.endsWith(` ${version}`), `Expected a release PR for ${version}, got '${release.title}'.`);
 	const changelog = file("CHANGELOG.md", head);
 	for (const [where, notes] of [["release PR", release.body], ["CHANGELOG.md", changelog]])
 		for (const change of changes) check(noteProblems(notes, change).length === 0, `${where}: ${noteProblems(notes, change)}`);
 	for (const other of others) check(!release.body.includes(other), `The release PR lists '${other}', which isn't part of it.`);
+	const { head: { sha: last } } = rest("GET", `${api}/pulls/${release.number}`);
+	const commit = rest("GET", `${api}/commits/${last}`);
+	check(commit.commit.message.startsWith("chore: remove duplicate changelog entries"), `The last commit of the release PR is '${commit.commit.message}'.`);
+	check(commit.author?.type === "User", `The last commit of the release PR is by '${commit.commit.author.name}', not by the owner of the token.`);
+	const runs = await waitFor("the checks of the release PR to start", () => {
+		const found = rest("GET", `${api}/actions/runs?head_sha=${last}`).workflow_runs;
+		return found.some((run) => run.name === "ci") && found;
+	});
+	const held = runs.filter((run) => run.conclusion === "action_required").map((run) => run.name);
+	check(held.length === 0, `GitHub holds back checks of the release PR: ${held.join(", ")}`);
 	log(`release PR #${release.number} is correct`);
 }
 
@@ -173,7 +183,7 @@ async function rehearseRelease(ref, hotfixes) {
 	check(!branchExists(branch), `'${branch}' was not deleted after its merge.`);
 
 	const release = openPr(releaseBranch, "main");
-	checkRelease(release, releaseBranch, version, [summary, older]);
+	await checkRelease(release, releaseBranch, version, [summary, older]);
 	await publish(release, version, [summary, older]);
 	await finish();
 }
@@ -188,7 +198,7 @@ async function rehearseHotfix() {
 	// 1. The feature waits in 'preview', with its release PR open.
 	const feature = propose({ from: "preview", branch: `feat/waiting-${id}`, title: `feat: ${waiting}`, change: (dir) => commitLine(dir, "rehearsals.md", `feat: ${waiting}`) });
 	await workflow("build-release", "push", (await merge(feature.number)).mergeSha);
-	checkRelease(openPr(releaseBranch, "main"), releaseBranch, minor, [waiting]);
+	await checkRelease(openPr(releaseBranch, "main"), releaseBranch, minor, [waiting]);
 	const before = sha("preview");
 
 	// 2. A branch from 'preview' is refused, because it would release the feature.
@@ -219,7 +229,7 @@ async function rehearseHotfix() {
 	await workflow("hotfix", "pull_request", headSha, mergedAt);
 	const hotfixBranch = `release-please--branches--main--components--${repo.name}`;
 	const release = openPr(hotfixBranch, "main");
-	checkRelease(release, hotfixBranch, patch, [urgent], [waiting]);
+	await checkRelease(release, hotfixBranch, patch, [urgent], [waiting]);
 	check(sha("preview") === before, "'preview' changed before the hotfix was released.");
 	await publish(release, patch, [urgent]);
 	check(rest("GET", `${api}/compare/preview...main`).ahead_by === 0, "The hotfix was not merged into 'preview'.");
@@ -231,7 +241,7 @@ async function rehearseHotfix() {
 		return busy + queued === 0 && openPr(releaseBranch, "main") && file("CHANGELOG.md", releaseBranch).includes(urgent);
 	});
 	const next = openPr(releaseBranch, "main");
-	checkRelease(next, releaseBranch, minor, [waiting], [urgent, summary]);
+	await checkRelease(next, releaseBranch, minor, [waiting], [urgent, summary]);
 	await publish(next, minor, [waiting]);
 	await finish();
 }
