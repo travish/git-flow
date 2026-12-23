@@ -67,11 +67,11 @@ To move every project to the latest release, open a pull request in each with:
 node tools/update-project/run.mjs --all
 ```
 
-It then waits for the checks, and lists which pull requests are ready to merge and what is wrong with the others. It never merges them. Add `--no-wait` to skip the wait. Running it again doesn't open a second pull request, so you can also use it to check on them. The projects are listed in `tools/update-project/projects.json`; add new ones there. For a single project, use `--repo <owner>/<name>` instead of `--all`.
+It then waits for the checks, and lists which pull requests are ready to merge and what is wrong with the others. It never merges them. Add `--no-wait` to skip the wait. Running it again doesn't open a second pull request: it adds what is missing to the open one, and checks on it. The projects are listed in `tools/update-project/projects.json`; add new ones there. For a single project, use `--repo <owner>/<name>` instead of `--all`.
 
 Add `--to <release>` for another version, or to roll back. If the project has a workflow that the older release doesn't, its file is removed.
 
-It also lists workflows that the project doesn't have, such as ones added in the new release. Add `--add <file>` for each one you want, and run `scripts/setup-repo.mjs` in case it needs a new label. Use `--dry-run` to look without opening a pull request.
+It also adds workflows that the project doesn't have, such as ones added in the new release. The pull request lists them and the secrets they use. Run `scripts/setup-repo.mjs` in case one needs a new label. Add `--skip <file>` for each one you don't want; this doesn't remove a workflow that is already there. Use `--dry-run` to look without opening a pull request.
 
 Rehearse a whole release in the private `git-flow-sandbox` repository before you release a change. Commit and push it first:
 
