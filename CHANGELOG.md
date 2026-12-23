@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.3.0](https://github.com/travish/git-flow/compare/4.2.0...4.3.0) (2026-12-23)
+
+
+### Features
+
+* add Gemini reviews, started with a label ([2c65a8f](https://github.com/travish/git-flow/commit/2c65a8fa2b02e626f54a21b7d5b1c419b8cbdd38))
+* add Gemini reviews, started with a label ([#159](https://github.com/travish/git-flow/issues/159)) ([0153f2b](https://github.com/travish/git-flow/commit/0153f2b8aaf55a3b8eb03cdac24e368b12adec02))
+* tell reviewers not to report what is newer than their knowledge ([7beed23](https://github.com/travish/git-flow/commit/7beed23d3068ac5dcffed4d51a57c9387cdc5411))
+
 ## [4.2.0](https://github.com/travish/git-flow/compare/4.1.0...4.2.0) (2026-12-22)
 
 
