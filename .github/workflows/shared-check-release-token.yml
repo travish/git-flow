@@ -16,7 +16,8 @@ permissions:
 jobs:
   # --------------------------------------------------------------------------------------------------------------------
   # Job: check-release-token
-  # Purpose: Finds a missing, expired or soon-to-expire RELEASE_PLEASE_TOKEN before a release does.
+  # Purpose: Finds a missing, expired or soon-to-expire RELEASE_PLEASE_TOKEN before a release does. Also warns before
+  #          the Claude token expires. That one can't be asked for its date, but lasts a year, so its age is used.
   # Limits:  Changes nothing, so it can't prove that the token may create pull requests, only that it can read them.
   # --------------------------------------------------------------------------------------------------------------------
   check-release-token:
@@ -29,6 +30,8 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
       WARN_DAYS: 21
+      CLAUDE_DAYS: 365
+      CLAUDE_WARN_DAYS: 30
     steps:
       - name: Check that the token is valid
         run: |
@@ -67,5 +70,24 @@ jobs:
           fi
           if ! gh pr list --limit 1 > /dev/null; then
             echo "::error::RELEASE_PLEASE_TOKEN can't read pull requests. It needs 'Pull requests: Read and write'."
+            exit 1
+          fi
+
+      - name: Check the age of the Claude token
+        if: always()
+        run: |
+          # The name and date of a secret can be read, never its value.
+          if ! saved=$(gh api "repos/$GITHUB_REPOSITORY/actions/secrets/CLAUDE_CODE_OAUTH_TOKEN" --jq .updated_at 2> error.txt); then
+            if grep -q "HTTP 404" error.txt; then
+              echo "This repository has no Claude token."
+            else
+              echo "::warning::Couldn't read when the Claude token was saved, so nothing warns you before it expires. RELEASE_PLEASE_TOKEN needs 'Secrets: Read-only' for this."
+            fi
+            exit 0
+          fi
+          days=$(( CLAUDE_DAYS - ($(date +%s) - $(date -d "$saved" +%s)) / 86400 ))
+          echo "The Claude token was saved on ${saved%T*}, so it works for about $days more days."
+          if [ "$days" -le "$CLAUDE_WARN_DAYS" ]; then
+            echo "::error::The Claude token expires in about $days days, and reviews stop then. Run 'claude setup-token' and save the new one with: gh secret set CLAUDE_CODE_OAUTH_TOKEN"
             exit 1
           fi

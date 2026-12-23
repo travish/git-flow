@@ -75,6 +75,14 @@ A file that the project never changed is replaced by git-flow's new version. If 
 
 It also adds workflows that the project doesn't have, such as ones added in the new release. The pull request lists them and the secrets they use. Run `scripts/setup-repo.mjs` in case one needs a new label. Add `--skip <file>` for each one you don't want; this doesn't remove a workflow that is already there. Use `--dry-run` to look without opening a pull request.
 
+To see how all projects are doing, run:
+
+```bash
+node tools/health/run.mjs
+```
+
+It shows each project's git-flow version, missing keys and tokens about to expire, changed settings, releases that need attention, and critical or high Dependabot alerts, with the command that fixes each one where there is one. It changes nothing. `FIX` means something is broken or urgent, `look` that it could become so, and `note` is only for information. Add `--repo <owner>/<name>` for a single project.
+
 Rehearse a whole release in the private `git-flow-sandbox` repository before you release a change. Commit and push it first:
 
 ```bash
