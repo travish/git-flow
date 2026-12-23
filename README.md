@@ -79,6 +79,6 @@ Rehearse a whole release in the private `git-flow-sandbox` repository before you
 node tools/rehearsal/run.mjs
 ```
 
-It makes the sandbox call the shared workflows at your commit, or at `--ref <release or commit>`, then opens and merges pull requests there until a new version is published and every branch is in sync. It stops at the first thing that goes wrong. The sandbox needs its own `RELEASE_PLEASE_TOKEN` secret.
+It makes the sandbox call the shared workflows at your commit, or at `--ref <release or commit>`, then opens and merges pull requests there until a new version is published and every branch is in sync. It then does the same for a hotfix while a feature is waiting in `preview`. It stops at the first thing that goes wrong. The sandbox needs its own `RELEASE_PLEASE_TOKEN` secret.
 
 `tools/` stays in this repository and is removed from new projects. `tools/issue-standard/migrate.mjs` applies the issue standard to all repositories you own; the comment at the top lists its commands.

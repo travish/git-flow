@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -94,4 +94,10 @@ test("carry: only commits that release-please lists or counts matter", () => {
 	for (const message of ["chore: a", "docs(readme): a", "Fixed something", "ci: feat: a"]) assert.ok(!matters(message, visible), message);
 	const custom = visibleTypes({ packages: { ".": { "changelog-sections": [{ type: "docs", section: "Docs" }, { type: "feat", hidden: true }] } } });
 	assert.deepEqual([matters("docs: a", custom), matters("feat: a", custom)], [true, false]);
+});
+
+test("carry: the build workflow skips the commit that lists changes again", () => {
+	const workflow = readFileSync(new URL("../../.github/workflows/shared-build-release.yml", import.meta.url), "utf8");
+	const start = /!startsWith\(github\.event\.head_commit\.message, '(.+)'\)/.exec(workflow)[1];
+	assert.ok(carryMessage([{ sha: "a".repeat(40), message: "fix: a" }]).startsWith(start));
 });

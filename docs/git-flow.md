@@ -146,7 +146,7 @@ Administrators can bypass `preview` because workflow 03 pushes to it directly wi
 
 ## 3. Workflows
 
-The pipeline is controlled by four numbered workflow files in `.github/workflows/`. The others check and review pull requests, and watch the release token.
+The pipeline is controlled by the numbered workflow files in `.github/workflows/`. The others check and review pull requests, and watch the release token.
 
 Except for `ci.yml`, these files are short. They say when to run, and call a shared workflow in the git-flow template that holds the steps, at a fixed release:
 
@@ -200,6 +200,15 @@ Runs on `main`.
 * **Action:** Deletes the PR's branch. You can bring it back with **Restore branch** on the PR.
 * **Keeps:** `main`, `preview`, `develop`, release branches, branches changed since the merge, and branches that another open PR uses.
 * **Note:** Leave GitHub's own "Automatically delete head branches" setting off. It could delete `preview` after a `preview` -> `main` merge.
+
+### `06-hotfix.yml` (The Shortcut)
+
+Gets an urgent fix into `main` without releasing what is waiting in `preview`. See [Hotfixes](#hotfixes).
+
+* **Trigger:** A PR from a `hotfix/` branch into `main`.
+* **While it is open:** Checks that it would release only the fix, as a patch version, and has Claude review it.
+* **When it is merged:** Opens a Release PR for the fix alone.
+* **Secrets:** `RELEASE_PLEASE_TOKEN` and `CLAUDE_CODE_OAUTH_TOKEN`
 
 ### `ci.yml` (The Gate)
 
@@ -269,6 +278,19 @@ We operate on a modified GitFlow optimized for automated releases.
 5. **Sync (03-sync-release.yml):**
     * `main` automatically opens a PR back to `develop` to ensure the changelog and version number are synchronized across the board.
     * `preview` is fast-forwarded to `main`'s HEAD — but only after confirming `preview` is a strict ancestor of `main`. If `preview` has diverged, the workflow fails and requires manual resolution before the fast-forward can proceed.
+
+### Hotfixes
+
+Use this when a fix can't wait for the next release:
+
+1. **Branch from `main`:** `git fetch && git switch -c hotfix/<name> origin/main`. Commit the fix as `fix: ...`.
+2. **Open a PR into `main`.** Merge it when its checks have passed. GitHub doesn't enforce them on `main`, so look first.
+3. **Merge the Release PR** that opens for it, such as `1.4.1`. This publishes the release.
+4. **Let it sync.** The fix is merged into `preview`, the waiting Release PR is updated, and the usual PR into `develop` opens. If the fix conflicts with work in `preview`, a PR opens there for you to resolve.
+
+* **Before the first hotfix,** the project needs one normal release, so that `06-hotfix.yml` is on `main`.
+* **Leave database migrations out.** Their numbers can clash with migrations that are waiting in `preview`.
+* **Don't merge the normal Release PR between steps 2 and 4.** It doesn't know about the hotfix yet.
 
 ---
 

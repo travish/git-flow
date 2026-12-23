@@ -29,8 +29,11 @@ jobs:
     concurrency:
       group: build-release
       cancel-in-progress: false
-    # Skip if the commit message indicates this is the automated release commit itself
-    if: "!contains(github.event.head_commit.message, 'chore(main): production release')"
+    # Skip the automated release commit itself, and the commit that lists skipped changes again: the run that pushed it
+    # goes on with it. A second run could still be busy when the Release PR is merged, and open another one.
+    if: >-
+      !contains(github.event.head_commit.message, 'chore(main): production release') &&
+      !startsWith(github.event.head_commit.message, 'chore: list unreleased changes again')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -44,7 +47,7 @@ jobs:
       # Step: List skipped commits again
       # Purpose: release-please stops reading at the last release, so it skips commits that are older than that release
       #          but were merged after it. This adds a commit without file changes to 'preview' that lists them again.
-      #          The run which that push starts finds nothing left to do.
+      #          The run which that push starts is skipped, because this one goes on with the new commit.
       # ----------------------------------------------------------------------------------------------------------------
       - name: List skipped commits again
         env:
