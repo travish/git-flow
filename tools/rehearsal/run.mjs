@@ -134,6 +134,8 @@ async function publish(release, version, changes) {
 /** Checks that all branches agree after a normal release, and merges the sync PR. */
 async function finish() {
 	check(sha("preview") === sha("main"), "'preview' was not fast-forwarded to 'main'.");
+	const extra = openPr(releaseBranch, "main") ?? openPr(releaseBranch, "preview");
+	check(!extra, `Another release PR was opened after the release: #${extra?.number}`);
 	const sync = openPr("main", "develop");
 	check(sync, "No sync PR into 'develop' was opened.");
 	await merge(sync.number);
