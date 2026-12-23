@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { describeThreads, newFindings, outdatedApprovals, parseAnswer, parseDiff, shouldApprove, summaryComment, toComment } from "../../.github/scripts/review.mjs";
+import { describeThreads, hasApproved, newFindings, outdatedApprovals, parseAnswer, parseDiff, shouldApprove, summaryComment, toComment } from "../../.github/scripts/review.mjs";
 import { copies } from "../embed.mjs";
 
 const DIFF = `diff --git a/src/a.js b/src/a.js
@@ -92,6 +92,12 @@ test("review: withdraws approvals of older commits, and its own when it finds so
 	const ids = (approve) => outdatedApprovals(reviews, { sha: "new", reviewer: "Ollama", approve }).map((r) => r.id);
 	reviews.push(review(7, "old", "Gemini"));
 	assert.deepEqual([ids(undefined), ids(true), ids(false)], [[1, 7], [1, 7], [1, 2, 7]]);
+});
+
+test("review: approves again when the reviewer got its own account", () => {
+	const approval = { state: "APPROVED", commit_id: "new", user: { login: "github-actions[bot]" }, body: "No open findings.\n\n<sub>Ollama</sub>" };
+	const has = (over) => hasApproved([approval], { sha: "new", reviewer: "Ollama", login: "github-actions[bot]", ...over });
+	assert.deepEqual([has(), has({ login: "ollama-review[bot]" }), has({ reviewer: "Gemini" }), has({ sha: "newer" })], [true, false, false, false]);
 });
 
 test("review workflows: reviewers can approve but never merge", () => {

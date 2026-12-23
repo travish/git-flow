@@ -240,7 +240,13 @@ jobs:
           	return reviews.filter((r) => r.state === "APPROVED" && r.user?.type === "Bot" && r.body.startsWith(APPROVAL) && (r.commit_id !== sha || (approve === false && r.body.endsWith(signature(reviewer)))));
           }
 
+          /** True if this reviewer approved this commit already, from the account it uses now. */
+          export function hasApproved(reviews, { sha, reviewer, login }) {
+          	return reviews.some((r) => r.state === "APPROVED" && r.commit_id === sha && r.user?.login === login && r.body.endsWith(signature(reviewer)));
+          }
+
           const env = (name) => process.env[name] ?? "";
+          const account = () => `${env("BOT") || "github-actions"}[bot]`;
           const git = (...args) => execFileSync("git", ["-c", "core.quotePath=false", ...args], { encoding: "utf8", maxBuffer: 1 << 28 });
 
           function gh(args, body) {
@@ -289,9 +295,9 @@ jobs:
           			gh(["--method", "PUT", `${pullPath()}/reviews/${old.id}/dismissals`], { message, event: "DISMISS" });
           			console.log(`Withdrew the approval of ${old.commit_id.slice(0, 7)} by ${old.user.login}`);
           		}
-          		if (!approve || reviews.some((r) => r.state === "APPROVED" && r.commit_id === sha && r.body.endsWith(signature(reviewer)))) return;
+          		if (!approve || hasApproved(reviews, { sha, reviewer, login: account() })) return;
           		gh([`${pullPath()}/reviews`], { event: "APPROVE", commit_id: sha, body: `${APPROVAL}\n\n${signature(reviewer)}` });
-          		console.log(`Approved as ${env("BOT") || "github-actions"}`);
+          		console.log(`Approved as ${account()}`);
           	} catch (error) {
           		// The findings matter more, so a repository that doesn't allow approvals still gets its review.
           		console.log(`::warning::Couldn't update the approval: ${error.message.split("\n")[0]}`);
@@ -330,7 +336,7 @@ jobs:
           function postSummary(body, reviewer) {
           	const issues = `repos/${env("GITHUB_REPOSITORY")}/issues`;
           	const comments = gh(["--paginate", "--slurp", `${issues}/${env("PR")}/comments?per_page=100`]).flat();
-          	const mine = comments.find((c) => c.user?.login === `${env("BOT") || "github-actions"}[bot]` && c.body.startsWith(`## ${reviewer} Review`));
+          	const mine = comments.find((c) => c.user?.login === account() && c.body.startsWith(`## ${reviewer} Review`));
           	const result = mine ? gh(["--method", "PATCH", `${issues}/comments/${mine.id}`], { body }) : gh([`${issues}/${env("PR")}/comments`], { body });
           	console.log(result.html_url);
           }
