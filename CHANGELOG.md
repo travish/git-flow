@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.6.0](https://github.com/travish/git-flow/compare/4.5.0...4.6.0) (2026-12-23)
+
+
+### Features
+
+* report project health and warn before the Claude token expires ([39bcb86](https://github.com/travish/git-flow/commit/39bcb863e0291e32f73f18858df81d76f6f670ad))
+
 ## [4.5.0](https://github.com/travish/git-flow/compare/4.4.0...4.5.0) (2026-12-23)
 
 
