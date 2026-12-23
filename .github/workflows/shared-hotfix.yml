@@ -1,0 +1,170 @@
+# shared-hotfix.yml
+# ----------------------------------------------------------------------------------------------------------------------
+# The logic behind 06-hotfix.yml. Projects call this file at a released version of git-flow.
+# ----------------------------------------------------------------------------------------------------------------------
+name: shared-hotfix
+
+on:
+  workflow_call:
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: false
+      RELEASE_PLEASE_TOKEN:
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  # --------------------------------------------------------------------------------------------------------------------
+  # Job: check
+  # Trigger: A Pull Request from a 'hotfix/' branch into 'main' is opened or updated.
+  # Purpose: Stops a hotfix that would release more than the fix, or nothing at all.
+  # --------------------------------------------------------------------------------------------------------------------
+  check:
+    if: github.event.action != 'closed' && startsWith(github.head_ref, 'hotfix/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the commits
+        env:
+          # GitHub puts the title in the merge commit, so release-please reads it too.
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          for branch in preview develop; do
+            extra=$(comm -12 <(git rev-list origin/main..HEAD | sort) <(git rev-list "origin/main..origin/$branch" | sort) | wc -l)
+            if [ "$extra" -gt 0 ]; then
+              echo "::error::This branch has $extra commits from '$branch' that aren't released yet, and merging it would release them. Start the hotfix from 'main' and move only the fix to it."
+              exit 1
+            fi
+          done
+          if { echo "$TITLE"; git log --no-merges --format=%B origin/main..HEAD; } |
+            grep -E '^feat(ure)?(\([^)]*\))?: |^[a-z]+(\([^)]*\))?!: |^BREAKING[ -]CHANGE: |^Release-As: '; then
+            echo "::error::The title or a commit has the line above, which releases more than a patch version. A hotfix is for fixes only; anything else goes through 'preview'."
+            exit 1
+          fi
+          if ! git log --no-merges --format=%s origin/main..HEAD | grep -qE '^(fix|perf|revert)(\([^)]*\))?: '; then
+            echo "::error::No commit here creates a release. Give the fix a message that starts with 'fix: '."
+            exit 1
+          fi
+          echo "Only the hotfix would be released."
+
+  # --------------------------------------------------------------------------------------------------------------------
+  # Job: claude-review
+  # Purpose: Reviews the hotfix. claude-code-review.yml only covers Pull Requests into 'preview'.
+  # --------------------------------------------------------------------------------------------------------------------
+  claude-review:
+    if: github.event.action != 'closed' && startsWith(github.head_ref, 'hotfix/')
+    uses: ./.github/workflows/shared-claude-review.yml
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
+  # --------------------------------------------------------------------------------------------------------------------
+  # Job: release
+  # Trigger: A Pull Request from a 'hotfix/' branch is merged into 'main'.
+  # Purpose: Opens a Release PR for what is on 'main' only, or updates it after another hotfix. Merging that PR
+  #          publishes the release (workflow 02) and brings it back into 'preview' and 'develop' (workflow 03).
+  # --------------------------------------------------------------------------------------------------------------------
+  release:
+    if: github.event.pull_request.merged == true && startsWith(github.head_ref, 'hotfix/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: hotfix-release
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+      RELEASE_BRANCH: release-please--branches--main--components--${{ github.event.repository.name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: googleapis/release-please-action@v5
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          target-branch: main
+          # Workflow 02 publishes the release once the PR is merged.
+          skip-github-release: true
+
+      - name: Remove duplicate changelog entries
+        run: |
+          PR_NUMBER=$(gh pr list --head "$RELEASE_BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -z "$PR_NUMBER" ]; then
+            echo "::error::The hotfix is on 'main', but no Release PR was opened for it. Check that a commit starts with 'fix: ', and that no merged Release PR is still unpublished."
+            exit 1
+          fi
+
+          # A copy of .github/scripts/dedupe-changelog.mjs in git-flow, kept identical by 'node tools/embed.mjs' and a
+          # test. The merge commit of the hotfix repeats its title.
+          cat > "$RUNNER_TEMP/dedupe.mjs" <<'DEDUPE_SCRIPT'
+          // Removes release-note lines that point at merge commits.
+          //
+          // Feature branches are merged into `preview` with merge commits, and GitHub puts the PR
+          // title in each merge commit's body. Release-please reads that title as a second
+          // conventional commit, so every PR shows up twice: once for its own commit (with
+          // "closes #N") and once for the merge commit. This keeps the first and drops the second.
+          //
+          // Usage: node .github/scripts/dedupe-changelog.mjs <merge-shas-file> <markdown-file>...
+          // The SHA file lists full commit SHAs, one per line (`git rev-list --merges <branch>`).
+          // Each markdown file is rewritten in place; the script prints how many lines it removed.
+
+          import { readFileSync, writeFileSync } from "node:fs";
+          import { fileURLToPath } from "node:url";
+
+          const ENTRY = /^\* .*\/commit\/([0-9a-f]{40})\)/;
+
+          /** Drops changelog entries (`* ...([abc1234](.../commit/<sha>))`) whose commit is in `mergeShas`. */
+          export function dedupeNotes(text, mergeShas) {
+          	let removed = 0;
+          	const lines = text.split("\n").filter((line) => {
+          		const m = ENTRY.exec(line);
+          		if (m && mergeShas.has(m[1])) {
+          			removed++;
+          			return false;
+          		}
+          		return true;
+          	});
+          	return { text: lines.join("\n"), removed };
+          }
+
+          /** Reads `git rev-list` output into a set of SHAs. */
+          export function parseShas(text) {
+          	return new Set(text.split(/\s+/).filter((s) => /^[0-9a-f]{40}$/.test(s)));
+          }
+
+          if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+          	const [shaFile, ...files] = process.argv.slice(2);
+          	if (!shaFile || files.length === 0) {
+          		console.error("Usage: node .github/scripts/dedupe-changelog.mjs <merge-shas-file> <markdown-file>...");
+          		process.exit(2);
+          	}
+          	const shas = parseShas(readFileSync(shaFile, "utf8"));
+          	for (const file of files) {
+          		const { text, removed } = dedupeNotes(readFileSync(file, "utf8"), shas);
+          		if (removed > 0) writeFileSync(file, text);
+          		console.log(`${file}: removed ${removed} duplicate line(s)`);
+          	}
+          }
+          DEDUPE_SCRIPT
+          git fetch origin main "$RELEASE_BRANCH"
+          git rev-list --merges origin/main > "$RUNNER_TEMP/merges.txt"
+          git checkout -B release-notes "origin/$RELEASE_BRANCH"
+          node "$RUNNER_TEMP/dedupe.mjs" "$RUNNER_TEMP/merges.txt" CHANGELOG.md
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "chore: remove duplicate changelog entries"
+            git push origin "HEAD:$RELEASE_BRANCH"
+          fi
+
+          gh pr view "$PR_NUMBER" --json body --jq .body > "$RUNNER_TEMP/body.md"
+          node "$RUNNER_TEMP/dedupe.mjs" "$RUNNER_TEMP/merges.txt" "$RUNNER_TEMP/body.md"
+          gh pr edit "$PR_NUMBER" --body-file "$RUNNER_TEMP/body.md"

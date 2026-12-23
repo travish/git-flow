@@ -59,7 +59,10 @@ test("callers pass every secret and permission that their shared workflow uses",
 		const shared = readFileSync(join(dir, name), "utf8");
 		const secrets = new Set([...shared.matchAll(/secrets\.(\w+)/g)].map((m) => m[1]));
 		for (const secret of secrets) assert.ok(caller.includes(`${secret}: \${{ secrets.${secret} }}`), `${file}: ${secret}`);
-		assert.equal(block(caller, "permissions"), block(shared, "permissions"), file);
+		const [has, needs] = [block(caller, "permissions"), block(shared, "permissions")];
+		// A shared workflow with other jobs may have more, because the one it calls limits itself.
+		if (file.startsWith("shared-")) for (const line of needs.trimEnd().split("\n")) assert.ok(has.includes(line) || has.includes(line.replace("read", "write")), `${file}: ${line}`);
+		else assert.equal(has, needs, file);
 	}
 });
 

@@ -28,7 +28,11 @@ jobs:
   # --------------------------------------------------------------------------------------------------------------------
   sync-release:
     # Only execute if the Pull Request was actually merged (not just closed/discarded).
-    if: github.event.pull_request.merged == true
+    # A hotfix is brought back when its Release PR is merged, together with the new version.
+    if: github.event.pull_request.merged == true && !startsWith(github.head_ref, 'hotfix/')
+    env:
+      # The Release PR of a hotfix. The branch of a normal one has 'preview' in its name.
+      IS_HOTFIX: ${{ startsWith(github.head_ref, 'release-please--branches--main--') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -90,7 +94,7 @@ jobs:
       # ----------------------------------------------------------------------------------------------------------------
       - name: Fast-Forward Preview to Main
         # Still runs when the sync PR couldn't be created, because the two don't depend on each other.
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && env.IS_HOTFIX != 'true' }}
         run: |
           git fetch origin main
           git fetch origin preview
@@ -126,3 +130,60 @@ jobs:
           git push origin "$MAIN_SHA:refs/heads/preview"
 
           echo "✅ 'preview' successfully fast-forwarded to $MAIN_SHA."
+
+      # ----------------------------------------------------------------------------------------------------------------
+      # Step: Merge a hotfix into Preview
+      # Purpose: 'preview' usually has unreleased work by now, so it can't be fast-forwarded. This merges 'main' into it,
+      #          and the push makes workflow 01 update the waiting Release PR. If they conflict, it opens a PR instead.
+      # Waits:   Until the hotfix is published. Without that release, release-please wouldn't know where the unreleased
+      #          work starts, and would list changes from earlier releases again.
+      # ----------------------------------------------------------------------------------------------------------------
+      - name: Merge a hotfix into Preview
+        if: ${{ !cancelled() && env.IS_HOTFIX == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        run: |
+          PUBLISHED=
+          VERSION=$(git show origin/main:.release-please-manifest.json | jq -r '.["."]')
+          for _ in $(seq 1 90); do
+            if gh release view "$VERSION" > /dev/null 2>&1 || gh release view "v$VERSION" > /dev/null 2>&1; then
+              PUBLISHED=true
+              break
+            fi
+            sleep 10
+          done
+          if [ -z "$PUBLISHED" ]; then
+            echo "::error::Release $VERSION isn't published after 15 minutes. Fix workflow 02 first, then re-run this job."
+            exit 1
+          fi
+
+          git fetch origin main preview
+          if git merge-base --is-ancestor origin/main origin/preview; then
+            echo "'preview' already contains 'main'. Nothing to do."
+            exit 0
+          fi
+          if git merge-base --is-ancestor origin/preview origin/main; then
+            echo "'preview' has no unreleased work. Fast-forwarding it."
+            git push origin origin/main:refs/heads/preview
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B sync-preview origin/preview
+          if git merge --no-ff -m "chore: sync hotfix $VERSION to preview" origin/main; then
+            git push origin HEAD:refs/heads/preview
+            echo "Merged $VERSION into 'preview'."
+            exit 0
+          fi
+
+          git merge --abort
+          BRANCH="sync/hotfix-$VERSION"
+          if [ -n "$(gh pr list --head "$BRANCH" --base preview --state open --json number --jq '.[0].number // empty')" ]; then
+            echo "The PR from '$BRANCH' is already open."
+            exit 0
+          fi
+          git push origin "origin/main:refs/heads/$BRANCH"
+          gh pr create --base preview --head "$BRANCH" --title "chore: sync hotfix $VERSION to preview" \
+            --body "🤖 **Automated Sync** Hotfix $VERSION is released, but it conflicts with unreleased work in 'preview'. Resolve the conflicts on this branch, then merge. Keep the version and changelog from this branch. Until then, don't merge the waiting Release PR."
+          echo "::warning::Hotfix $VERSION conflicts with 'preview'. Resolve it in the PR that was just opened."
