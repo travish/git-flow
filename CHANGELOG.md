@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.3.1](https://github.com/travish/git-flow/compare/4.3.0...4.3.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* use Gemini 4 Hydrogen for Gemini reviews by default ([c6d0c2d](https://github.com/travish/git-flow/commit/c6d0c2db0e2d54c51eaa23508bd6d6688e878f3b))
+
 ## [4.3.0](https://github.com/travish/git-flow/compare/4.2.0...4.3.0) (2026-12-23)
 
 
