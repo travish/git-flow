@@ -7,9 +7,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const GITHUB = fileURLToPath(new URL("../.github/", import.meta.url));
-const SCRIPTS = { DEDUPE_SCRIPT: "dedupe-changelog.mjs", REVIEW_SCRIPT: "review.mjs", GEMINI_SCRIPT: "gemini.mjs" };
+const SCRIPTS = { CARRY_SCRIPT: "carry.mjs", DEDUPE_SCRIPT: "dedupe-changelog.mjs", REVIEW_SCRIPT: "review.mjs", GEMINI_SCRIPT: "gemini.mjs" };
 const COPIES = {
-	"shared-build-release.yml": ["DEDUPE_SCRIPT"],
+	"shared-build-release.yml": ["CARRY_SCRIPT", "DEDUPE_SCRIPT"],
 	"shared-claude-review.yml": ["REVIEW_SCRIPT"],
 	"shared-gemini-review.yml": ["REVIEW_SCRIPT", "GEMINI_SCRIPT"],
 	"shared-ollama-review.yml": ["REVIEW_SCRIPT"],
