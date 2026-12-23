@@ -233,6 +233,9 @@ async function rehearseHotfix() {
 	check(sha("preview") === before, "'preview' changed before the hotfix was released.");
 	await publish(release, patch, [urgent]);
 	check(rest("GET", `${api}/compare/preview...main`).ahead_by === 0, "The hotfix was not merged into 'preview'.");
+	// The next build may have added a commit on top of it already.
+	const synced = rest("GET", `${api}/commits?sha=preview&per_page=10`).find((c) => c.commit.message.startsWith(`chore: sync hotfix ${patch} `));
+	check(synced?.author?.type === "User", `The commit that merged the hotfix into 'preview' is ${synced ? `by '${synced.commit.author.name}', not by a user` : "missing"}.`);
 
 	// 4. The waiting release PR now builds on the hotfix, and still lists the feature.
 	await waitFor("the waiting release PR to include the hotfix", () => {
