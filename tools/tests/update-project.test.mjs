@@ -85,6 +85,14 @@ test("update-project: sums up the checks and threads of a pull request", () => {
 	assert.equal(sumUp(pull(passed, { state: "MERGED" })).text, "already merged");
 });
 
+test("update-project: ignores a cancelled run only when the check ran again", () => {
+	const state = (...results) => sumUp(pull(results.map((r) => run("title", r)))).text;
+	assert.equal(state("CANCELLED", "SUCCESS"), "ready to merge");
+	assert.equal(state("CANCELLED", "FAILURE"), "failed: title");
+	assert.equal(state("CANCELLED", null), "still running: title");
+	assert.equal(state("CANCELLED"), "failed: title");
+});
+
 test("update-project: waits for checks that start late, survives errors and stops in time", async () => {
 	const replies = { a: [[run("x", "SUCCESS")], [run("x", "SUCCESS"), run("late")], "error", [run("x", "SUCCESS"), run("late", "SUCCESS")]], b: [[run("slow")]] };
 	let clock = 0;

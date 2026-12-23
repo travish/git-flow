@@ -15,11 +15,13 @@ const QUERY = `query($owner: String!, $name: String!, $number: Int!) {
 /** Sums up a pull request, as GraphQL returns it, in { done, ready, text }. */
 export function sumUp(pr) {
 	if (pr.state !== "OPEN") return { done: true, ready: true, text: pr.state === "MERGED" ? "already merged" : "closed" };
-	const checks = (pr.commits.nodes[0].commit.statusCheckRollup?.contexts.nodes ?? []).map((c) =>
+	const all = (pr.commits.nodes[0].commit.statusCheckRollup?.contexts.nodes ?? []).map((c) =>
 		c.__typename === "CheckRun"
 			? { name: c.name, result: c.status === "COMPLETED" ? c.conclusion : "PENDING" }
 			: { name: c.context, result: c.state === "EXPECTED" ? "PENDING" : c.state },
 	);
+	// Workflows cancel a run when a newer one starts, and GitHub lists both. Then only the other one counts.
+	const checks = all.filter((c) => c.result !== "CANCELLED" || !all.some((other) => other.name === c.name && other.result !== "CANCELLED"));
 	const names = (wanted) => checks.filter((c) => wanted(c.result)).map((c) => c.name);
 	const pending = names((r) => r === "PENDING");
 	const failed = names((r) => !["PENDING", "SUCCESS", "SKIPPED", "NEUTRAL"].includes(r));
