@@ -30,30 +30,33 @@ const template = {
 	"shared-clean.yml": "",
 };
 
-test("update-project: lists missing workflows, and adds only the ones asked for", () => {
+test("update-project: adds missing workflows, except skipped ones", () => {
 	const project = { "build.yml": remote("build", "4.0.0"), "own.yml": "on: push\n" };
 	const plan = planUpdate({ project, template, version: "4.1.0" });
 	assert.deepEqual(plan.moved, { "build.yml": remote("build", "4.1.0") });
-	assert.deepEqual(plan.missing, ["05-clean.yml"]);
-	assert.deepEqual([plan.added, plan.removed, plan.secrets], [{}, [], []]);
+	assert.deepEqual(Object.keys(plan.added), ["05-clean.yml"]);
+	assert.ok(plan.added["05-clean.yml"].startsWith(remote("clean", "4.1.0")));
+	assert.deepEqual([plan.notAdded, plan.removed, plan.secrets], [[], [], ["KEY"]]);
 
-	const adding = planUpdate({ project, template, version: "4.1.0", add: ["05-clean"] });
-	assert.ok(adding.added["05-clean.yml"].startsWith(remote("clean", "4.1.0")));
-	assert.deepEqual([adding.missing, adding.secrets], [[], ["KEY"]]);
+	const without = planUpdate({ project, template, version: "4.1.0", skip: ["05-clean"] });
+	assert.deepEqual([without.added, without.notAdded, without.secrets], [{}, ["05-clean.yml"], []]);
+	for (const name of ["typo", "ci.yml", "shared-clean"]) assert.throws(() => planUpdate({ project, template, version: "4.1.0", skip: [name] }), /Can't skip/);
 });
 
-test("update-project: refuses to add what isn't missing or would overwrite a file", () => {
-	const plan = (project, add) => () => planUpdate({ project, template, version: "4.1.0", add: [add] });
-	assert.throws(plan({ "build.yml": remote("build", "4.0.0") }, "01-build.yml"), /Missing from the project: 05-clean\.yml/);
-	assert.throws(plan({ "05-clean.yml": "on: push\n" }, "05-clean.yml"), /another file with that name/);
+test("update-project: keeps a renamed workflow, and other files with the same name", () => {
+	const plan = (project) => planUpdate({ project: { "01-build.yml": remote("build", "4.1.0"), ...project }, template, version: "4.1.0" });
+	const renamed = plan({ "tidy.yml": remote("clean", "4.0.0") });
+	assert.deepEqual([renamed.added, renamed.notAdded, renamed.moved], [{}, [], { "tidy.yml": remote("clean", "4.1.0") }]);
+	const own = plan({ "05-clean.yml": "on: push\n" });
+	assert.deepEqual([own.added, own.notAdded, own.moved], [{}, ["05-clean.yml"], {}]);
 });
 
-test("update-project: with several projects, one that already has a workflow keeps it", () => {
-	const plan = (project, add) => planUpdate({ project, template, version: "4.1.0", add: [add], addIfMissing: true });
-	const renamed = { "tidy.yml": remote("clean", "4.0.0") };
-	assert.deepEqual([plan(renamed, "05-clean").added, plan(renamed, "05-clean").moved], [{}, { "tidy.yml": remote("clean", "4.1.0") }]);
-	assert.deepEqual(Object.keys(plan({ "build.yml": remote("build", "4.0.0") }, "05-clean").added), ["05-clean.yml"]);
-	assert.throws(() => plan(renamed, "typo"), /Can't add 'typo\.yml'/);
+test("update-project: completes an update that is already open, once", () => {
+	const project = { "01-build.yml": remote("build", "4.1.0") };
+	const first = planUpdate({ project, template, version: "4.1.0" });
+	assert.deepEqual([first.moved, Object.keys(first.added)], [{}, ["05-clean.yml"]]);
+	const second = planUpdate({ project: { ...project, ...first.added }, template, version: "4.1.0" });
+	assert.deepEqual([second.moved, second.added, second.removed], [{}, {}, []]);
 });
 
 test("update-project: the project list is valid", () => {
@@ -102,7 +105,7 @@ test("update-project: a rollback removes workflows the older release doesn't hav
 	const plan = planUpdate({ project, template: older, version: "4.0.0" });
 	assert.deepEqual(plan.removed, ["05-clean.yml"]);
 	assert.deepEqual(plan.moved, { "01-build.yml": remote("build", "4.0.0") });
-	assert.deepEqual(plan.missing, []);
+	assert.deepEqual([plan.added, plan.notAdded], [{}, []]);
 
 	for (const extra of ["    runs-on: ubuntu-latest\n", `    ${remote("build", "4.1.0")}`]) {
 		const mixed = { "05-clean.yml": `    ${remote("clean", "4.1.0")}${extra}` };
