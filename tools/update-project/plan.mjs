@@ -8,6 +8,9 @@ const sharedCalls = (text) => [...text.matchAll(NAMES)].map((m) => m[1]);
 
 const secretsIn = (text) => [...new Set([...text.matchAll(/secrets\.(\w+)/g)].map((m) => m[1]))];
 
+// Git for Windows can check files out with other line endings than they have in the repository.
+const unix = (text) => text.replace(/\r\n/g, "\n");
+
 /** Points every call to a shared workflow in `text` at `version`. Also returns the versions it had. */
 export function setVersion(text, version) {
 	const from = new Set([...text.matchAll(CALL)].map((m) => m[2]));
@@ -47,9 +50,9 @@ export function planUpdate({ project, template, version, previous = {}, skip = [
 		const source = Object.keys(template).find((name) => !name.startsWith("shared-") && sharedCalls(template[name])[0] === sharedCalls(text)[0]);
 		if (result.from.size > 0 && source) {
 			const wanted = pinCalls(template[source], version);
-			const unchanged = [...result.from].some((v) => previous[v]?.[source] && pinCalls(previous[v][source], v) === text.replace(/\r\n/g, "\n"));
+			const unchanged = [...result.from].some((v) => previous[v]?.[source] && unix(pinCalls(previous[v][source], v)) === unix(text));
 			if (unchanged) {
-				if (wanted !== result.text) refreshed[file] = wanted;
+				if (unix(wanted) !== unix(result.text)) refreshed[file] = wanted;
 			} else {
 				const lacks = secretsIn(wanted).filter((name) => !secretsIn(text).includes(name));
 				if (lacks.length > 0) byHand.push(`${file}: ${lacks.join(", ")}`);

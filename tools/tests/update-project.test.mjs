@@ -67,6 +67,10 @@ test("update-project: replaces files the project never changed, and lists what o
 		assert.deepEqual(same.refreshed, { "05-clean.yml": template["05-clean.yml"].replace(local("clean"), remote("clean", "4.1.0")) });
 		assert.deepEqual([Object.keys(same.moved), same.byHand, same.secrets], [["01-build.yml"], [], ["KEY"]]);
 	}
+	const current = { "05-clean.yml": template["05-clean.yml"].replace(local("clean"), remote("clean", "4.1.0")).replaceAll("\n", "\r\n") };
+	const again = planUpdate({ project: { "01-build.yml": remote("build", "4.1.0"), ...current }, template, version: "4.1.0", previous: { "4.1.0": template } });
+	assert.deepEqual([again.moved, again.refreshed, again.byHand], [{}, {}, []]);
+
 	const changed = plan(`# mine\n${remote("clean", "4.0.0")}`, "tidy.yml");
 	assert.deepEqual([changed.refreshed, changed.byHand], [{}, ["tidy.yml: KEY"]]);
 	assert.equal(changed.moved["tidy.yml"], `# mine\n${remote("clean", "4.1.0")}`);
