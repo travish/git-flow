@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.4.0](https://github.com/travish/git-flow/compare/4.3.2...4.4.0) (2026-12-23)
+
+
+### Features
+
+* add a route for hotfixes ([991166d](https://github.com/travish/git-flow/commit/991166da81781048738f01931d99ff2380922773))
+
+
+### Bug Fixes
+
+* don't build twice after listing older changes again ([1064635](https://github.com/travish/git-flow/commit/1064635a370b18e3456e7bb45583f4691cb589da))
+* refuse hotfixes that release more than a patch version ([908e58a](https://github.com/travish/git-flow/commit/908e58a028c865e1309768b6af4c8a98a72d1f7f))
+
 ## [4.3.2](https://github.com/travish/git-flow/compare/4.3.1...4.3.2) (2026-12-23)
 
 
