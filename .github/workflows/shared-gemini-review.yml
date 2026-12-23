@@ -18,7 +18,7 @@ env:
   LABEL: gemini-review
   # A model from https://ai.google.dev/gemini-api/docs/models that can call functions. Set the GEMINI_REVIEW_MODEL
   # variable to change it.
-  MODEL: ${{ vars.GEMINI_REVIEW_MODEL || 'gemini-3.8-flash' }}
+  MODEL: ${{ vars.GEMINI_REVIEW_MODEL || 'gemini-4-hydrogen' }}
 
 jobs:
   # --------------------------------------------------------------------------------------------------------------------
