@@ -103,6 +103,7 @@ export function initProject(root, { owner, name, description = "", version = "0.
 	writeFileSync(path(".github/SUPPORT.md"), support.replaceAll(`github.com/${TEMPLATE}`, `github.com/${slug}`));
 
 	rmSync(path("tools"), { recursive: true });
+	rmSync(path(".github/workflows/reviewer-test.yml"));
 	rmSync(path("scripts/init-project.mjs"));
 }
 
