@@ -98,7 +98,7 @@ gh secret set GEMINI_API_KEY
 
 **Use a key from a project with billing turned on for private code.** Google may use what you send on the free tier to improve its products, but not what you send on the paid tier.
 
-Reviews use `gemini-3.8-flash`. To use another [model](https://ai.google.dev/gemini-api/docs/models):
+Reviews use `gemini-4-hydrogen`. To use another [model](https://ai.google.dev/gemini-api/docs/models):
 
 ```bash
 gh variable set GEMINI_REVIEW_MODEL --body "<model>"
