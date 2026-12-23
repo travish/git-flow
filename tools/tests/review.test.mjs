@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { describeThreads, hasApproved, newFindings, outdatedApprovals, parseAnswer, parseDiff, shouldApprove, summaryComment, toComment } from "../../.github/scripts/review.mjs";
+import { describeThreads, hasApproved, newFindings, numberDiff, outdatedApprovals, parseAnswer, parseDiff, shouldApprove, summaryComment, toComment } from "../../.github/scripts/review.mjs";
 import { copies } from "../embed.mjs";
 
 const DIFF = `diff --git a/src/a.js b/src/a.js
@@ -27,6 +27,11 @@ deleted file mode 100644
 -bye
 `;
 const files = parseDiff(DIFF);
+
+test("review: numbers the diff's lines as in the new files", () => {
+	const text = ["diff --git a/a.js b/a.js", "--- a/a.js", "+++ b/a.js", "@@ -8,3 +8,3 @@ run()", " one", "--- old", "+++ new", " two", "\\ No newline at end of file", "diff --git a/b.js b/b.js", "@@ -0,0 +1 @@", "+only", ""].join("\n");
+	assert.deepEqual(numberDiff(text).split("\n").slice(3), ["@@ -8,3 +8,3 @@ run()", "    8  one", "      --- old", "    9 +++ new", "   10  two", "      \\ No newline at end of file", "diff --git a/b.js b/b.js", "@@ -0,0 +1 @@", "    1 +only", ""]);
+});
 const finding = { path: "src/a.js", line: 3, severity: "high", title: "Breaks", body: "It breaks." };
 const thread = (over) => ({ path: "src/a.js", line: 3, resolved: false, url: "https://x/1", comments: [{ author: "github-actions", body: "**High: Breaks**\n\nIt breaks." }], ...over });
 

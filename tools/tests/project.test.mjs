@@ -46,7 +46,7 @@ test("new projects call the shared workflows at the template's version", () => {
 	assert.ok(called.every((m) => m[2] === version));
 	assert.ok(!text.includes("uses: ./") && !existsSync(join(dir, ".github/scripts")));
 	assert.ok(!readdirSync(workflows).some((f) => f.startsWith("shared-")));
-	assert.ok(existsSync(join(workflows, "ci.yml")));
+	assert.ok(existsSync(join(workflows, "ci.yml")) && !existsSync(join(workflows, "reviewer-test.yml")));
 });
 
 test("callers pass every secret and permission that their shared workflow uses", () => {
