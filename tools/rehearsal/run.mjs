@@ -109,7 +109,7 @@ function commitLine(dir, file, message) {
 	git(dir, "commit", "--quiet", "--message", message);
 }
 
-/** Checks an open release PR: its version, that its notes list `changes` once each and `others` not at all, and its commits. */
+/** Checks an open release PR: its version, that its notes list `changes` once each and `others` not at all, and its last commit. Returns the message of that commit. */
 async function checkRelease(release, head, version, changes, others = []) {
 	check(release, "No release PR into 'main' was opened.");
 	check(release.title.endsWith(` ${version}`), `Expected a release PR for ${version}, got '${release.title}'.`);
@@ -119,7 +119,6 @@ async function checkRelease(release, head, version, changes, others = []) {
 	for (const other of others) check(!release.body.includes(other), `The release PR lists '${other}', which isn't part of it.`);
 	const { head: { sha: last } } = rest("GET", `${api}/pulls/${release.number}`);
 	const commit = rest("GET", `${api}/commits/${last}`);
-	check(commit.commit.message.startsWith("chore: remove duplicate changelog entries"), `The last commit of the release PR is '${commit.commit.message}'.`);
 	check(commit.author?.type === "User", `The last commit of the release PR is by '${commit.commit.author.name}', not by the owner of the token.`);
 	const runs = await waitFor("the checks of the release PR to start", () => {
 		const found = rest("GET", `${api}/actions/runs?head_sha=${last}`).workflow_runs;
@@ -128,6 +127,7 @@ async function checkRelease(release, head, version, changes, others = []) {
 	const held = runs.filter((run) => run.conclusion === "action_required").map((run) => run.name);
 	check(held.length === 0, `GitHub holds back checks of the release PR: ${held.join(", ")}`);
 	log(`release PR #${release.number} is correct`);
+	return commit.commit.message;
 }
 
 /** Merges a release PR and checks that it was published. */
@@ -183,7 +183,9 @@ async function rehearseRelease(ref, hotfixes) {
 	check(!branchExists(branch), `'${branch}' was not deleted after its merge.`);
 
 	const release = openPr(releaseBranch, "main");
-	await checkRelease(release, releaseBranch, version, [summary, older]);
+	const last = await checkRelease(release, releaseBranch, version, [summary, older]);
+	// The merge commit of the feature repeats its title, so there is always something to remove here.
+	check(last.startsWith("chore: remove duplicate changelog entries"), `The last commit of the release PR is '${last}'.`);
 	await publish(release, version, [summary, older]);
 	await finish();
 }
