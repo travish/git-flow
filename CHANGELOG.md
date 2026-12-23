@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.3.2](https://github.com/travish/git-flow/compare/4.3.1...4.3.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* list changes that are older than the last release ([d263196](https://github.com/travish/git-flow/commit/d263196bc6c378047b65c49229c8a1e7e128ebb3))
+* list changes that are older than the last release ([#167](https://github.com/travish/git-flow/issues/167)) ([c1543fd](https://github.com/travish/git-flow/commit/c1543fdfb73dd7996b8751455405b3c2765b4a97))
+
 ## [4.3.1](https://github.com/travish/git-flow/compare/4.3.0...4.3.1) (2026-12-23)
 
 
