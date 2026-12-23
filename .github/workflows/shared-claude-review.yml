@@ -42,6 +42,8 @@ jobs:
     timeout-minutes: 20
     env:
       REVIEWER: Claude Code
+      # Empty for the default of Claude Code. Set the CLAUDE_REVIEW_MODEL variable to change it.
+      MODEL: ${{ vars.CLAUDE_REVIEW_MODEL }}
       PR: ${{ github.event.pull_request.number }}
       BASE: ${{ github.base_ref }}
       HAS_OWN_NAME: ${{ vars.CLAUDE_REVIEWER_ID != '' && secrets.CLAUDE_REVIEWER_KEY != '' }}
@@ -387,6 +389,7 @@ jobs:
           github_token: ${{ github.token }}
           prompt: ${{ steps.prepare.outputs.prompt }}
           claude_args: |
+            ${{ vars.CLAUDE_REVIEW_MODEL && format('--model {0}', vars.CLAUDE_REVIEW_MODEL) || '' }}
             --tools "Read,Grep,Glob" --allowedTools "Read,Grep,Glob"
             --json-schema '${{ steps.prepare.outputs.schema }}'
 

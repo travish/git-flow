@@ -83,6 +83,14 @@ node tools/health/run.mjs
 
 It shows each project's git-flow version, missing keys and tokens about to expire, changed settings, releases that need attention, and critical or high Dependabot alerts, with the command that fixes each one where there is one. It changes nothing. `FIX` means something is broken or urgent, `look` that it could become so, and `note` is only for information. Add `--repo <owner>/<name>` for a single project.
 
+Before you switch a reviewer to another model, compare it with the ones in use:
+
+```bash
+node tools/reviewer-test/run.mjs --model claude --model ollama:glm-5.4 --model gemini:gemini-4-hydrogen
+```
+
+Each model reviews three small pull requests, twice: one with ten bugs and four traps that only look like bugs, one with seven subtler bugs, and one without bugs. The table shows what it found, how often it raised a false alarm, and what it used. It lists the findings that fit neither, for you to judge. Without `--model`, it tests the models in use. The reviews run in GitHub Actions with this repository's keys, and count towards your plans and API bills. The bugs are described in `tools/reviewer-test/cases.mjs`, and a test proves that each one is real.
+
 Rehearse a whole release in the private `git-flow-sandbox` repository before you release a change. Commit and push it first:
 
 ```bash
