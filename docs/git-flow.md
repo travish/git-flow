@@ -113,7 +113,8 @@ gh variable set GEMINI_REVIEW_MODEL --body "<model>"
 | `develop` and `preview` branches exist | The workflows depend on them. |
 | Merge commits only, using the PR title and description | Puts the generated changelog in the merge commit. |
 | Head branches are not deleted automatically | `preview` is the head branch of some PRs into `main` and must survive the merge. |
-| GitHub Actions may create pull requests | Workflow 03 opens the sync PR. |
+| Auto-merge is off | Only people merge pull requests. |
+| GitHub Actions may create and approve pull requests | Workflow 03 opens the sync PR, and the reviewers [approve](#approvals). |
 | Rulesets match `.github/rulesets.json` | Protects the three branches, as described below. Rulesets with other names are left alone. |
 | Labels match `.github/labels.json` | Keeps issues the same across projects. GitHub's default type labels are deleted only if nothing uses them. |
 
@@ -243,6 +244,15 @@ Each finding is a thread on the lines it is about, with its severity and how to 
 * **Not a problem:** Reply with the reason and resolve the thread. Later reviews read the replies and don't raise it again.
 
 A finding about lines the PR doesn't change is attached to a file instead, and shows its suggested code without the commit button.
+
+### Approvals
+
+Claude, Ollama and Gemini approve a PR when they find nothing new and every open thread looks fixed. You still resolve the threads and merge.
+
+* **After a push:** The next Claude review withdraws all approvals of older commits. Add the label again to get a new one from Ollama or Gemini.
+* **One entry:** GitHub shows all three as `github-actions`, so open the approval to see who gave it.
+* **No merging:** The reviewers can only read the code, auto-merge is off, and no rule asks for an approval. An approval therefore never merges or unblocks anything.
+* **Copilot:** Only comments unless you turn on **Allow Copilot to approve pull requests** in the repository's settings, under Copilot → Code review. Leave **Allow Copilot approvals to count toward merge requirements** off.
 
 ### `ollama-review.yml` (The Second Opinion)
 
