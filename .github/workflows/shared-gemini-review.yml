@@ -277,6 +277,8 @@ jobs:
            */
           function updateApproval({ sha, reviewer, approve }) {
           	try {
+          		// Someone may have pushed during the review. Then the approvals are up to the review of the newer commit.
+          		if (gh([pullPath()]).head.sha !== sha) return console.log("Left the approvals alone, because the pull request has changed since.");
           		const reviews = gh(["--paginate", "--slurp", `${pullPath()}/reviews?per_page=100`]).flat();
           		for (const old of outdatedApprovals(reviews, { sha, reviewer, approve })) {
           			const message = old.commit_id === sha ? "A newer review has open points." : "The pull request has changed since.";
@@ -284,8 +286,6 @@ jobs:
           			console.log(`Withdrew the approval of ${old.commit_id.slice(0, 7)}`);
           		}
           		if (!approve || reviews.some((r) => r.state === "APPROVED" && r.commit_id === sha && r.body.endsWith(signature(reviewer)))) return;
-          		// Someone may have pushed during the review.
-          		if (gh([pullPath()]).head.sha !== sha) return console.log("Not approved, because the pull request has changed since.");
           		gh([`${pullPath()}/reviews`], { event: "APPROVE", commit_id: sha, body: `No open findings.\n\n${signature(reviewer)}` });
           		console.log("Approved");
           	} catch (error) {
