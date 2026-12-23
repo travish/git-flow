@@ -6,7 +6,6 @@
 ### Features
 
 * add a route for hotfixes ([991166d](https://github.com/travish/git-flow/commit/991166da81781048738f01931d99ff2380922773))
-* add a route for hotfixes ([#170](https://github.com/travish/git-flow/issues/170)) ([4bcfc62](https://github.com/travish/git-flow/commit/4bcfc6217aeb9193c3225e7f0e91cea761857b09))
 
 
 ### Bug Fixes
