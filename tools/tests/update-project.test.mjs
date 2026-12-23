@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import { parseRepo } from "../../scripts/lib/github.mjs";
+import { sumUp, waitForChecks } from "../update-project/checks.mjs";
 import { needsAttention, planUpdate, setVersion } from "../update-project/plan.mjs";
 
 test("update-project: changes only calls to the shared workflows", () => {
@@ -43,6 +46,54 @@ test("update-project: refuses to add what isn't missing or would overwrite a fil
 	const plan = (project, add) => () => planUpdate({ project, template, version: "4.1.0", add: [add] });
 	assert.throws(plan({ "build.yml": remote("build", "4.0.0") }, "01-build.yml"), /Missing from the project: 05-clean\.yml/);
 	assert.throws(plan({ "05-clean.yml": "on: push\n" }, "05-clean.yml"), /another file with that name/);
+});
+
+test("update-project: with several projects, one that already has a workflow keeps it", () => {
+	const plan = (project, add) => planUpdate({ project, template, version: "4.1.0", add: [add], addIfMissing: true });
+	const renamed = { "tidy.yml": remote("clean", "4.0.0") };
+	assert.deepEqual([plan(renamed, "05-clean").added, plan(renamed, "05-clean").moved], [{}, { "tidy.yml": remote("clean", "4.1.0") }]);
+	assert.deepEqual(Object.keys(plan({ "build.yml": remote("build", "4.0.0") }, "05-clean").added), ["05-clean.yml"]);
+	assert.throws(() => plan(renamed, "typo"), /Can't add 'typo\.yml'/);
+});
+
+test("update-project: the project list is valid", () => {
+	const projects = JSON.parse(readFileSync(new URL("../update-project/projects.json", import.meta.url), "utf8"));
+	assert.ok(projects.length > 0 && projects.every((slug) => parseRepo(slug)));
+	assert.equal(new Set(projects).size, projects.length);
+});
+
+const run = (name, conclusion) => ({ __typename: "CheckRun", name, status: conclusion ? "COMPLETED" : "IN_PROGRESS", conclusion });
+const pull = (checks, over) => ({
+	state: "OPEN",
+	mergeStateStatus: "CLEAN",
+	reviewThreads: { nodes: [{ isResolved: true }] },
+	commits: { nodes: [{ commit: { statusCheckRollup: checks && { contexts: { nodes: checks } } } }] },
+	...over,
+});
+
+test("update-project: sums up the checks and threads of a pull request", () => {
+	const passed = [run("checks", "SUCCESS"), run("skip", "SKIPPED"), { __typename: "StatusContext", context: "Vercel", state: "SUCCESS" }];
+	assert.deepEqual(sumUp(pull(passed)), { done: true, ready: true, text: "ready to merge" });
+	assert.deepEqual(sumUp(pull(null)), { done: false, ready: false, text: "no checks have started" });
+	const mixed = sumUp(pull([...passed, run("e2e"), run("lint", "FAILURE")], { reviewThreads: { nodes: [{ isResolved: false }] } }));
+	assert.deepEqual(mixed, { done: false, ready: false, text: "still running: e2e; failed: lint; 1 open review thread" });
+	assert.match(sumUp(pull(passed, { mergeStateStatus: "BLOCKED" })).text, /can't be merged yet \(blocked\)/);
+	assert.equal(sumUp(pull(passed, { mergeStateStatus: "UNKNOWN" })).done, false);
+	assert.equal(sumUp(pull(passed, { state: "MERGED" })).text, "already merged");
+});
+
+test("update-project: waits for checks that start late, survives errors and stops in time", async () => {
+	const replies = { a: [[run("x", "SUCCESS")], [run("x", "SUCCESS"), run("late")], "error", [run("x", "SUCCESS"), run("late", "SUCCESS")]], b: [[run("slow")]] };
+	let clock = 0;
+	const reads = { a: 0, b: 0 };
+	const read = (url) => {
+		const reply = replies[url][Math.min(reads[url]++, replies[url].length - 1)];
+		if (reply === "error") throw new Error("offline");
+		return pull(reply);
+	};
+	const states = await waitForChecks(["a", "b"], { minutes: 3, read, sleep: async (ms) => (clock += ms), now: () => clock, log: () => {} });
+	assert.deepEqual([states.get("a").text, states.get("b").text], ["ready to merge", "still running: slow"]);
+	assert.deepEqual([reads.a, reads.b, clock], [5, 9, 180_000]);
 });
 
 test("update-project: a rollback removes workflows the older release doesn't have", () => {
