@@ -59,6 +59,23 @@ test("update-project: completes an update that is already open, once", () => {
 	assert.deepEqual([second.moved, second.added, second.removed], [{}, {}, []]);
 });
 
+test("update-project: replaces files the project never changed, and lists what others lack", () => {
+	const old = { "05-clean.yml": local("clean"), "shared-clean.yml": "" };
+	const plan = (text, file = "05-clean.yml") => planUpdate({ project: { "01-build.yml": remote("build", "4.0.0"), [file]: text }, template, version: "4.1.0", previous: { "4.0.0": old } });
+	for (const text of [remote("clean", "4.0.0"), remote("clean", "4.0.0").replace("\n", "\r\n")]) {
+		const same = plan(text);
+		assert.deepEqual(same.refreshed, { "05-clean.yml": template["05-clean.yml"].replace(local("clean"), remote("clean", "4.1.0")) });
+		assert.deepEqual([Object.keys(same.moved), same.byHand, same.secrets], [["01-build.yml"], [], ["KEY"]]);
+	}
+	const current = { "05-clean.yml": template["05-clean.yml"].replace(local("clean"), remote("clean", "4.1.0")).replaceAll("\n", "\r\n") };
+	const again = planUpdate({ project: { "01-build.yml": remote("build", "4.1.0"), ...current }, template, version: "4.1.0", previous: { "4.1.0": template } });
+	assert.deepEqual([again.moved, again.refreshed, again.byHand], [{}, {}, []]);
+
+	const changed = plan(`# mine\n${remote("clean", "4.0.0")}`, "tidy.yml");
+	assert.deepEqual([changed.refreshed, changed.byHand], [{}, ["tidy.yml: KEY"]]);
+	assert.equal(changed.moved["tidy.yml"], `# mine\n${remote("clean", "4.1.0")}`);
+});
+
 test("update-project: the project list is valid", () => {
 	const projects = JSON.parse(readFileSync(new URL("../update-project/projects.json", import.meta.url), "utf8"));
 	assert.ok(projects.length > 0 && projects.every((slug) => parseRepo(slug)));

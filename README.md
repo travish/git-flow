@@ -71,6 +71,8 @@ It then waits for the checks, and lists which pull requests are ready to merge a
 
 Add `--to <release>` for another version, or to roll back. If the project has a workflow that the older release doesn't, its file is removed.
 
+A file that the project never changed is replaced by git-flow's new version. If a changed one needs a new secret, the pull request says so.
+
 It also adds workflows that the project doesn't have, such as ones added in the new release. The pull request lists them and the secrets they use. Run `scripts/setup-repo.mjs` in case one needs a new label. Add `--skip <file>` for each one you don't want; this doesn't remove a workflow that is already there. Use `--dry-run` to look without opening a pull request.
 
 Rehearse a whole release in the private `git-flow-sandbox` repository before you release a change. Commit and push it first:
@@ -80,5 +82,7 @@ node tools/rehearsal/run.mjs
 ```
 
 It makes the sandbox call the shared workflows at your commit, or at `--ref <release or commit>`, then opens and merges pull requests there until a new version is published and every branch is in sync. It then does the same for a hotfix while a feature is waiting in `preview`. It stops at the first thing that goes wrong. The sandbox needs its own `RELEASE_PLEASE_TOKEN` secret.
+
+`tools/reviewer-avatars/` has logos for the [reviewers' GitHub Apps](docs/git-flow.md#reviewer-names-optional).
 
 `tools/` stays in this repository and is removed from new projects. `tools/issue-standard/migrate.mjs` applies the issue standard to all repositories you own; the comment at the top lists its commands.
