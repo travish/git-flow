@@ -1,12 +1,12 @@
 // Opens a pull request that moves a project to another release of git-flow, or one in each project. Dependabot
 // can't do this, because it can't read this private repository. Uses your GitHub CLI login.
 //
-// Usage: node tools/update-project/run.mjs --repo owner/name [--to 4.1.0] [--add <file>]... [--dry-run]
+// Usage: node tools/update-project/run.mjs --repo owner/name [--to 4.1.0] [--skip <file>]... [--dry-run]
 //        node tools/update-project/run.mjs --all [--no-wait] [the same options]
 // With --all, it updates the projects in projects.json, waits for their checks and sums up the result.
 // Without --to, it uses the latest release. An older release rolls the project back.
-// It lists git-flow workflows that the project doesn't have, and adds the ones named with --add.
-// With --all, projects that already have such a workflow keep theirs.
+// It also adds git-flow workflows that the project doesn't have, except the ones named with --skip.
+// If a pull request for the same release is still open, it adds what is missing there.
 
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -31,24 +31,20 @@ function readWorkflows(root) {
 	return Object.fromEntries(files.map((file) => [file, readFileSync(join(root, WORKFLOWS, file), "utf8")]));
 }
 
-/** Opens the update for one project. Returns the address of its pull request, or null when there is none. */
-function update({ slug, version, template, add, addIfMissing, dryRun }) {
+/** Opens the update for one project, or completes the open one. Returns the address of its pull request, or null when there is none. */
+function update({ slug, version, template, skip, dryRun }) {
 	// The time keeps the name unique, because the branch of an earlier update to this version may still exist.
 	const prefix = `ci/git-flow-${version}-`;
-	const branch = prefix + new Date().toISOString().replace(/\D/g, "").slice(0, 14);
 	const updates = rest("GET", `repos/${slug}/pulls?state=open&base=preview&per_page=100`).filter((pr) => pr.head.ref.startsWith("ci/git-flow-"));
 	const open = updates.find((pr) => pr.head.ref.startsWith(prefix));
-	if (open) {
-		console.log(`${slug}: already open: ${open.html_url}`);
-		return open.html_url;
-	}
+	const branch = open?.head.ref ?? prefix + new Date().toISOString().replace(/\D/g, "").slice(0, 14);
 
 	const temp = mkdtempSync(join(tmpdir(), "update-project-"));
 	try {
 		const dir = join(temp, "project");
-		gh(["repo", "clone", slug, dir, "--", "--quiet", "--depth", "1", "--branch", "preview"]);
-		const plan = planUpdate({ project: readWorkflows(dir), template, version, add, addIfMissing });
-		if (plan.from.size === 0) throw new Error(`${slug} doesn't call git-flow's shared workflows on 'preview'.`);
+		gh(["repo", "clone", slug, dir, "--", "--quiet", "--depth", "1", "--branch", open ? branch : "preview"]);
+		const plan = planUpdate({ project: readWorkflows(dir), template, version, skip });
+		if (plan.from.size === 0) throw new Error(`${slug} doesn't call git-flow's shared workflows on '${open ? branch : "preview"}'.`);
 
 		const old = [...plan.from].filter((v) => v !== version).join(", ");
 		const added = Object.keys(plan.added);
@@ -58,19 +54,25 @@ function update({ slug, version, template, add, addIfMissing, dryRun }) {
 		if (plan.secrets.length > 0) lines.push(`The added workflows use these secrets: ${plan.secrets.join(", ")}.`);
 		if (plan.removed.length > 0) lines.push(`Removes ${plan.removed.join(", ")}, because git-flow ${version} doesn't have what it calls.`);
 
-		console.log(lines.length > 0 ? `${slug}:\n  ${lines.join("\n  ")}` : `${slug} already uses git-flow ${version}.`);
-		if (plan.missing.length > 0) console.log(`  Not in the project: ${plan.missing.join(", ")}. Use --add <file> to add one.`);
+		const complete = open ? `${slug}: already open and complete: ${open.html_url}` : `${slug} already uses git-flow ${version}.`;
+		console.log(lines.length > 0 ? `${slug}:\n  ${lines.join("\n  ")}` : complete);
+		if (plan.notAdded.length > 0) console.log(`  Not added: ${plan.notAdded.join(", ")}. Either you skipped it, or the project has another file with that name.`);
 		if (added.length > 0) console.log(`  An added workflow may need a new label: node scripts/setup-repo.mjs --repo ${slug}`);
-		for (const pr of updates) console.log(`  An update to another version is still open: ${pr.html_url}`);
-		if (dryRun || lines.length === 0) return null;
+		for (const pr of updates.filter((u) => u !== open)) console.log(`  An update to another version is still open: ${pr.html_url}`);
+		if (dryRun || lines.length === 0) return open?.html_url ?? null;
 
 		for (const [file, text] of Object.entries({ ...plan.moved, ...plan.added })) writeFileSync(join(dir, WORKFLOWS, file), text);
 		for (const file of plan.removed) rmSync(join(dir, WORKFLOWS, file));
 		const title = old ? `ci: move git-flow to ${version}` : "ci: add git-flow workflows";
-		git(dir, "switch", "--quiet", "--create", branch);
+		if (!open) git(dir, "switch", "--quiet", "--create", branch);
 		git(dir, "add", "--all");
 		git(dir, "commit", "--quiet", "--message", title);
 		git(dir, "push", "--quiet", "origin", branch);
+		if (open) {
+			rest("PATCH", `repos/${slug}/pulls/${open.number}`, { body: [...lines, open.body].filter(Boolean).join("\n\n") });
+			console.log(`  Added to the open pull request: ${open.html_url}`);
+			return open.html_url;
+		}
 		if (needsAttention(plan.from, version))
 			lines.push("**This isn't an update within the same major version, so the project may need other changes too.** Check the release notes before you merge.");
 		lines.push(`[Release notes](https://github.com/${TEMPLATE}/releases/tag/${version})`);
@@ -82,7 +84,7 @@ function update({ slug, version, template, add, addIfMissing, dryRun }) {
 	}
 }
 
-async function main({ repo, all, to, add, "dry-run": dryRun, "no-wait": noWait }) {
+async function main({ repo, all, to, skip, "dry-run": dryRun, "no-wait": noWait }) {
 	if (all === Boolean(repo)) throw new Error("Pass one project with --repo owner/name, or all of them with --all.");
 	const slugs = (all ? JSON.parse(readFileSync(PROJECTS, "utf8")) : [repo]).map((slug) => {
 		const { owner, name } = parseRepo(slug);
@@ -105,7 +107,7 @@ async function main({ repo, all, to, add, "dry-run": dryRun, "no-wait": noWait }
 	const results = [];
 	for (const slug of slugs) {
 		try {
-			results.push({ slug, url: update({ slug, version, template, add, addIfMissing: all, dryRun }) });
+			results.push({ slug, url: update({ slug, version, template, skip, dryRun }) });
 		} catch (error) {
 			// The other projects can still be updated.
 			console.error(`FAILED: ${slug}: ${error.message}`);
@@ -135,7 +137,7 @@ try {
 			repo: { type: "string" },
 			all: { type: "boolean", default: false },
 			to: { type: "string" },
-			add: { type: "string", multiple: true, default: [] },
+			skip: { type: "string", multiple: true, default: [] },
 			"dry-run": { type: "boolean", default: false },
 			"no-wait": { type: "boolean", default: false },
 		},
