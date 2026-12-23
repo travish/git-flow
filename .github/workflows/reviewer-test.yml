@@ -1,0 +1,61 @@
+# reviewer-test.yml
+# ----------------------------------------------------------------------------------------------------------------------
+# Only for git-flow itself: init-project.mjs removes this file from new projects.
+# ----------------------------------------------------------------------------------------------------------------------
+name: reviewer-test
+run-name: reviewer-test ${{ inputs.id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: Any text, to find this run by
+      models:
+        description: Models to compare, as JSON
+        required: true
+        default: '["claude", "ollama:glm-5.4", "gemini:gemini-4-hydrogen"]'
+      runs:
+        description: One entry for each time a model reviews every case, as JSON
+        default: '[1, 2]'
+
+permissions:
+  contents: read
+
+jobs:
+  # --------------------------------------------------------------------------------------------------------------------
+  # Job: review
+  # Trigger: node tools/reviewer-test/run.mjs, or by hand.
+  # Purpose: Has each model review pull requests with known bugs, to compare models before switching to one.
+  # Safety:  The pull requests are files in tools/reviewer-test. Nothing is posted, and each model only gets its own key.
+  # --------------------------------------------------------------------------------------------------------------------
+  review:
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        model: ${{ fromJSON(inputs.models) }}
+        case: [bugs, subtle, clean]
+        run: ${{ fromJSON(inputs.runs) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Review
+        env:
+          MODEL: ${{ matrix.model }}
+          CASE: ${{ matrix.case }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ startsWith(matrix.model, 'claude') && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+          OLLAMA_API_KEY: ${{ startsWith(matrix.model, 'ollama:') && secrets.OLLAMA_API_KEY || '' }}
+          GEMINI_API_KEY: ${{ startsWith(matrix.model, 'gemini:') && secrets.GEMINI_API_KEY || '' }}
+        run: node tools/reviewer-test/review.mjs --model "$MODEL" --case "$CASE" --out "$RUNNER_TEMP/result.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          # Model names can have characters that artifact names can't.
+          name: result-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/result.json
+          retention-days: 90

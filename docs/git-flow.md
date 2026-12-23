@@ -74,6 +74,12 @@ gh secret set RELEASE_PLEASE_TOKEN
 gh secret set CLAUDE_CODE_OAUTH_TOKEN
 ```
 
+Reviews use the default model of Claude Code. To use another:
+
+```bash
+gh variable set CLAUDE_REVIEW_MODEL --body "<model>"
+```
+
 ### Ollama key (optional)
 
 `ollama-review.yml` runs only when you ask for it, so skip this if you don't use Ollama Cloud. Create a key in your Ollama account settings and save it:

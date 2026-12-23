@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.7.0](https://github.com/travish/git-flow/compare/4.6.0...4.7.0) (2026-12-23)
+
+
+### Features
+
+* compare review models on pull requests with known bugs ([cff343b](https://github.com/travish/git-flow/commit/cff343b04423178cc31eadfd9056fa6ae41f26c0))
+
+
+### Bug Fixes
+
+* put the real line numbers in the diff that reviewers read ([3eae5fd](https://github.com/travish/git-flow/commit/3eae5fd7acde53e37237aeeb214a276aaecc9581))
+
 ## [4.6.0](https://github.com/travish/git-flow/compare/4.5.0...4.6.0) (2026-12-23)
 
 
