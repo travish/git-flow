@@ -6,7 +6,6 @@
 ### Features
 
 * compare review models on pull requests with known bugs ([cff343b](https://github.com/travish/git-flow/commit/cff343b04423178cc31eadfd9056fa6ae41f26c0))
-* compare review models on pull requests with known bugs ([#184](https://github.com/travish/git-flow/issues/184)) ([ceedfa0](https://github.com/travish/git-flow/commit/ceedfa0e3771e0f4d13d53a2808cae9efeb53438))
 
 
 ### Bug Fixes
