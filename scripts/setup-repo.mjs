@@ -21,6 +21,8 @@ const SETTINGS = {
 	merge_commit_message: "PR_BODY",
 	// `preview` is the head branch of some PRs into `main`, so GitHub must not delete it.
 	delete_branch_on_merge: false,
+	// Only people merge. The reviewers can approve, and nothing may act on that.
+	allow_auto_merge: false,
 };
 
 const { values } = parseArgs({ options: { "dry-run": { type: "boolean", default: false }, repo: { type: "string" } } });
@@ -77,7 +79,7 @@ if (Object.keys(settings).length > 0)
 // Workflow permissions. The workflows ask for the write access they need themselves.
 const permissions = rest("GET", `${api}/actions/permissions/workflow`);
 if (!permissions.can_approve_pull_request_reviews)
-	change("allow GitHub Actions to create pull requests", () =>
+	change("allow GitHub Actions to create and approve pull requests", () =>
 		rest("PUT", `${api}/actions/permissions/workflow`, { ...permissions, can_approve_pull_request_reviews: true }),
 	);
 

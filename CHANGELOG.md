@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.5.0](https://github.com/travish/git-flow/compare/4.4.0...4.5.0) (2026-12-23)
+
+
+### Features
+
+* draw a robot for each reviewer ([e098d34](https://github.com/travish/git-flow/commit/e098d3475189d941fa92d28f3f05b7bf9cce0ef7))
+* give each reviewer its own name and avatar ([5799fcb](https://github.com/travish/git-flow/commit/5799fcb3c141f21482295708641b8e3b997f3250))
+* keep auto-merge off and document approvals ([635830e](https://github.com/travish/git-flow/commit/635830eadf5eb5d5f2701b50f5ea08e4d9447eed))
+* let reviewers approve pull requests ([71a8cc4](https://github.com/travish/git-flow/commit/71a8cc478637179453b7185b53c16975d447831e))
+
+
+### Bug Fixes
+
+* ignore line endings when comparing workflow files ([fddd70d](https://github.com/travish/git-flow/commit/fddd70db1d4c0cbd172e36468a193134e5ceb105))
+* leave approvals of newer commits alone ([49172c7](https://github.com/travish/git-flow/commit/49172c7ac50ef54af3ca32cc5d0f2204602964a7))
+
 ## [4.4.0](https://github.com/travish/git-flow/compare/4.3.2...4.4.0) (2026-12-23)
 
 
